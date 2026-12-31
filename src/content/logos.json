@@ -1,0 +1,114 @@
+[
+ {
+  "code": "heritage-gate",
+  "file": "01-heritage-gate",
+  "name": "Heritage gate",
+  "idea": "Your sample, redrawn clean: ogee arch, tree, B and roots",
+  "use": "Formal seal, book cover"
+ },
+ {
+  "code": "tree-b",
+  "file": "02-tree-b",
+  "name": "Tree of B",
+  "idea": "The tree and roots alone; the B is the trunk",
+  "use": "Primary mark"
+ },
+ {
+  "code": "zaure",
+  "file": "03-zaure",
+  "name": "Zaure",
+  "idea": "The entrance hut of a Hausa home, door open and lit",
+  "use": "Primary mark, intro animation"
+ },
+ {
+  "code": "doorway-b",
+  "file": "04-doorway-b",
+  "name": "Doorway B",
+  "idea": "A solid B whose two counters are doorways",
+  "use": "App icon, favicon"
+ },
+ {
+  "code": "northern-knot",
+  "file": "05-northern-knot",
+  "name": "Northern knot",
+  "idea": "Two woven squares holding the tree",
+  "use": "Certificates, book pattern"
+ },
+ {
+  "code": "generations",
+  "file": "06-generations",
+  "name": "Generations",
+  "idea": "Growth rings: each ring a generation, each dot a person",
+  "use": "Learn section, loader"
+ },
+ {
+  "code": "living-book",
+  "file": "07-living-book",
+  "name": "Living book",
+  "idea": "The family book with the tree growing from it",
+  "use": "Book Studio, book cover"
+ },
+ {
+  "code": "calabash",
+  "file": "08-calabash",
+  "name": "Calabash",
+  "idea": "Carved kwarya pattern around the B",
+  "use": "Certificates, merchandise"
+ },
+ {
+  "code": "compound",
+  "file": "09-compound",
+  "name": "The compound",
+  "idea": "A family compound seen from above: rooms round one tree",
+  "use": "Primary mark, map pins"
+ },
+ {
+  "code": "three-leaves",
+  "file": "10-three-leaves",
+  "name": "Three leaves",
+  "idea": "Grandfather, children, grandchildren on one stem",
+  "use": "App icon, small sizes"
+ },
+ {
+  "code": "one-line",
+  "file": "11-one-line",
+  "name": "One line",
+  "idea": "Door, B and leaf drawn without lifting the pen",
+  "use": "Intro animation, signature"
+ },
+ {
+  "code": "woven-mat",
+  "file": "12-woven-mat",
+  "name": "Woven mat",
+  "idea": "A B woven into a tabarma",
+  "use": "Pattern, social posts"
+ },
+ {
+  "code": "acacia",
+  "file": "13-acacia",
+  "name": "Acacia",
+  "idea": "One tree on the Sahel horizon",
+  "use": "Public site, posters"
+ },
+ {
+  "code": "lantern",
+  "file": "14-lantern",
+  "name": "Lantern",
+  "idea": "A lantern kept burning; the flame is a leaf",
+  "use": "Memorial pages, archive"
+ },
+ {
+  "code": "family-seal",
+  "file": "15-family-seal",
+  "name": "Family seal",
+  "idea": "Round seal with the full name",
+  "use": "Letters, certificates, PDF"
+ },
+ {
+  "code": "three-doors",
+  "file": "16-three-doors",
+  "name": "Three doors",
+  "idea": "A doorway inside a doorway inside a doorway: three generations",
+  "use": "App icon, intro animation"
+ }
+]
