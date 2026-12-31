@@ -1,9 +1,17 @@
 import { create } from 'zustand'
 import story from '../content/story.json'
-import { useStore, type Lang } from './store'
+import parts from '../content/parts.json'
+import { nowDesign, useDesign, useStore, type Chapter, type Lang, type Part } from './store'
 import { getBlob } from './media'
 
-export const STORY = story
+/* The story as it was written. The admin may change it, so pages ask for useStory() and never read this directly. */
+export const FIRST_STORY = story as Chapter[], FIRST_PARTS = parts as Part[]
+export const useStory = () => useDesign().story ?? FIRST_STORY
+export const useParts = () => useDesign().parts ?? FIRST_PARTS
+export const nowStory = () => nowDesign().story ?? FIRST_STORY
+const words = (c?: Chapter, l: Lang = 'en') => c?.p.map((x) => x[l].trim()).join('\n') ?? ''
+/** The ready-made voice only fits the words it was made from. Small corrections are fine, a rewritten chapter is not. */
+export const voiced = (c: Chapter, l: Lang) => { const a = words(c, l), b = words(FIRST_STORY.find((x) => x.id === c.id), l); return a === b || (!!b && Math.abs(a.length - b.length) < b.length * 0.04 && FIRST_STORY.find((x) => x.id === c.id)!.p.length === c.p.length) }
 export const VOICES: { id: string; lang: Lang; name: string; en: string; ha: string }[] = [
   { id: 'garba', lang: 'ha', name: 'Malam Garba', en: 'Hausa, a man’s voice', ha: 'Hausa, muryar namiji' },
   { id: 'asabe', lang: 'ha', name: 'Malama Asabe', en: 'Hausa, a woman’s voice', ha: 'Hausa, muryar mace' },
@@ -15,7 +23,7 @@ async function marks(v: string): Promise<Marks> {
   if (!cache[v]) cache[v] = await fetch(`/narration/${v}/marks.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
   return cache[v]
 }
-interface P { ch: number; playing: boolean; time: number; dur: number; at: [number, number]; own: boolean; shown: boolean; error: boolean
+interface P { ch: number; playing: boolean; time: number; dur: number; at: [number, number]; own: boolean; shown: boolean; error: boolean; stale: boolean
   play: (ch?: number, para?: number, sent?: number) => Promise<void>; toggle: () => void; stop: () => void; seek: (t: number) => void; next: (d: number) => void }
 let audio: HTMLAudioElement | null = null; let cur: Marks[string] | null = null; let run = 0; let url = ''
 const el = () => {
@@ -27,15 +35,16 @@ const el = () => {
     const p = usePlayer.getState(); if (at[0] !== p.at[0] && at[0] >= 0) useStore.setState({ heard: { ch: p.ch, para: at[0] } }); usePlayer.setState({ time: t, dur: audio!.duration || 0, at: at[0] === p.at[0] && at[1] === p.at[1] ? p.at : at })
   })
   audio.addEventListener('play', () => usePlayer.setState({ playing: true })); audio.addEventListener('pause', () => usePlayer.setState({ playing: false }))
-  audio.addEventListener('ended', () => { const p = usePlayer.getState(); if (p.ch < STORY.length - 1) void p.play(p.ch + 1); else p.stop() })
+  audio.addEventListener('ended', () => { const p = usePlayer.getState(); if (p.ch < nowStory().length - 1) void p.play(p.ch + 1); else p.stop() })
   return audio
 }
 export const usePlayer = create<P>((set, get) => ({
-  ch: 0, playing: false, time: 0, dur: 0, at: [-2, 0], own: false, shown: false, error: false,
+  ch: 0, playing: false, time: 0, dur: 0, at: [-2, 0], own: false, shown: false, error: false, stale: false,
   play: async (ch = get().ch, para, sent = 0) => {
-    const a = el(), my = ++run, s = useStore.getState(), lang = s.lang, id = STORY[ch].id, voice = s.voice[lang]
-    set({ ch, shown: true, error: false, at: [-2, 0], time: 0 })
+    const a = el(), my = ++run, s = useStore.getState(), lang = s.lang, c = nowStory()[ch], voice = s.voice[lang]; if (!c) return; const id = c.id
+    set({ ch, shown: true, error: false, stale: false, at: [-2, 0], time: 0 })
     const own = s.useOwn ? await getBlob(`voice:${lang}:${id}`) : undefined
+    if (!own && !voiced(c, lang)) { if (my === run) { a.pause(); set({ stale: true, playing: false }) } return }
     const m = own ? null : (await marks(voice))[id]
     if (my !== run) return
     cur = m ?? null; if (url) URL.revokeObjectURL(url); url = own ? URL.createObjectURL(own) : ''
@@ -43,12 +52,12 @@ export const usePlayer = create<P>((set, get) => ({
     const start = para != null && m ? (m.m.find((x) => x[0] === para && x[1] === sent) ?? m.m.find((x) => x[0] === para))?.[2] ?? 0 : 0
     if (start) a.addEventListener('loadedmetadata', () => { a.currentTime = start }, { once: true })
     try { await a.play() } catch (e) { if (my === run && (e as Error).name !== 'AbortError') set({ playing: false, error: (e as Error).name === 'NotSupportedError' }) }
-    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: STORY[ch][lang], artist: 'Bugaje', artwork: [{ src: '/img/portrait.jpg' }] })
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: c[lang], artist: 'Bugaje', artwork: [{ src: nowDesign().pics['/img/portrait.jpg'] || '/img/portrait.jpg' }] })
   },
   toggle: () => { const a = el(); if (!a.src) void get().play(); else if (a.paused) void a.play().catch(() => {}); else a.pause() },
   stop: () => { run++; audio?.pause(); audio?.removeAttribute('src'); set({ shown: false, playing: false, at: [-2, 0], time: 0 }) },
   seek: (t) => { const a = el(); if (Number.isFinite(a.duration)) a.currentTime = Math.max(0, Math.min(a.duration - 0.1, t)) },
-  next: (d) => { const n = get().ch + d; if (n >= 0 && n < STORY.length) void get().play(n) },
+  next: (d) => { const n = get().ch + d; if (n >= 0 && n < nowStory().length) void get().play(n) },
 }))
 /* Changing the language or voice carries on from the same paragraph. */
 useStore.subscribe((s, o) => {

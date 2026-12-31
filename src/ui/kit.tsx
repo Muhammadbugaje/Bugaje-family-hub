@@ -3,10 +3,10 @@ import { Check, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
-import { useStore, useT } from '../lib/store'
+import { useDesign, usePic, useStore, useT } from '../lib/store'
 import { initials, type Person } from '../lib/family'
 
-export function useStill() { const r = useReducedMotion(); const m = useStore((s) => s.design.motion); return !!r || m === 'still' }
+export function useStill() { const r = useReducedMotion(); const m = useDesign().motion; return !!r || m === 'still' }
 
 /* True edge refraction in Chromium: a displacement map shaped to the element bends what is behind its rim.
    Other browsers keep the plain blurred glass, which is already a complete look. */
@@ -48,7 +48,7 @@ export const Field = ({ label, children }: { label: string; children: ReactNode 
 
 const TINT = ['#27407f', '#0f6b45', '#9c4a20', '#6a3a78', '#0c6079', '#8a6414', '#7c2f49', '#3a5630']
 export function Avatar({ p, size = 44 }: { p: Pick<Person, 'name' | 'photo' | 'house'>; size?: number }) {
-  return <span className="av" aria-hidden style={{ width: size, height: size, fontSize: size * 0.37, background: TINT[(p.house ?? 0) % TINT.length] }}>{p.photo ? <img src={p.photo} alt="" loading="lazy" style={{ objectPosition: '50% 12%' }} /> : initials(p.name)}</span>
+  const pic = usePic(); return <span className="av" aria-hidden style={{ width: size, height: size, fontSize: size * 0.37, background: TINT[(p.house ?? 0) % TINT.length] }}>{p.photo ? <img src={pic(p.photo)} alt="" loading="lazy" style={{ objectPosition: '50% 12%' }} /> : initials(p.name)}</span>
 }
 
 /* One modal for everything: centred on a computer, a bottom sheet you can flick away on a phone. */
@@ -87,14 +87,15 @@ export function LangSwitch() {
   return <div className="langs" role="group" aria-label="Language / Harshe"><button type="button" aria-pressed={lang === 'en'} onClick={() => set({ lang: 'en' })} aria-label="English">EN</button><button type="button" aria-pressed={lang === 'ha'} onClick={() => set({ lang: 'ha' })} aria-label="Hausa">HA</button></div>
 }
 export function Mark({ size = 38, slot = 'header' }: { size?: number; slot?: 'header' | 'seal' | 'app' }) {
-  const d = useStore((s) => s.design); return <img src={logoSrc(d.logos[slot], d.uploads)} alt="" style={{ height: size, width: 'auto', maxWidth: size * 3, objectFit: 'contain' }} />
+  const d = useDesign(); return <img src={logoSrc(d.logos[slot], d.uploads)} alt="" style={{ height: size, width: 'auto', maxWidth: size * 3, objectFit: 'contain' }} />
 }
 export const logoSrc = (id: string, up: { id: string; src: string }[], v = 'light') => id === 'yours' ? '/brand/emblem.png' : up.find((u) => u.id === id)?.src ?? `/logos/${id}-${v}.svg`
 
 /* Doka Hill behind the walled town, drawn in the palette's own colours. */
 export function Wallpaper() {
-  const w = useStore((s) => s.design.wallpaper)
-  if (w === 'court' || w === 'gate') return <div className="wall photo"><img src={w === 'court' ? '/gate/court.jpg' : '/gate/night.jpg'} alt="" /></div>
+  const w = useDesign().wallpaper, pic = usePic()
+  if (w.startsWith('http')) return <div className="wall photo"><img src={w} alt="" /></div>
+  if (w === 'court' || w === 'gate') return <div className="wall photo"><img src={pic(w === 'court' ? '/gate/court.jpg' : '/gate/night.jpg')} alt="" /></div>
   if (w === 'plain') return <div className="wall" />
   const hill = (n: number) => `color-mix(in srgb, var(--indigo) ${n}%, var(--ground))`
   return <div className="wall" aria-hidden><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice">
@@ -104,12 +105,16 @@ export function Wallpaper() {
     <path style={{ fill: hill(36) }} d="M0 800c120-8 190-50 300-44 100 6 160 40 270 30 60-6 100-46 150-130 30-50 70-66 130-64 50 2 70 22 120 26 70 6 90 90 160 124 90 44 160 30 250 28 80-2 150 20 220 34v196H0Z" />
     <path style={{ fill: hill(54) }} d="M0 868h210l8-22 8 22h92l8-22 8 22h96l10-60h26l8-30 8 30h48l8-30 8 30h48l8-30 8 30h26l10 60h120l8-22 8 22h110l8-22 8 22h112l8-22 8 22h112l8-22 8 22h112l8-22 8 22h112l8-22 8 22H1600v132H0Z" /></svg></div>
 }
-export function Theme({ d, preview }: { preview?: boolean; d: { palette: string; mode: string; motion: string; shape: string; feel: string; glass: number } }) {
+export function Theme({ d, preview }: { preview?: boolean; d: { palette: string; mode: string; motion: string; shape: string; feel: string; glass: number; accent?: string; font?: string } }) {
   const mine = useStore((s) => s.themeOwn); const own = preview ? undefined : mine; const lang = useStore((s) => s.lang); const [sys, setSys] = useState(() => matchMedia('(prefers-color-scheme:dark)').matches)
   useEffect(() => { const m = matchMedia('(prefers-color-scheme:dark)'); const f = () => setSys(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
   useLayoutEffect(() => {
     const r = document.documentElement, mode = own ?? (d.mode === 'auto' ? (sys ? 'dark' : 'light') : d.mode)
-    Object.assign(r.dataset, { mode, pal: d.palette, motion: d.motion, shape: d.shape, feel: d.feel }); r.lang = lang
+    Object.assign(r.dataset, { mode, font: d.font ?? 'system', pal: d.palette, motion: d.motion, shape: d.shape, feel: d.feel }); r.lang = lang
+    /* A colour of the family's own. Text on it is dark or light, whichever reads better, and it is lightened for dark mode. */
+    const own2 = d.accent && /^#[0-9a-f]{6}$/i.test(d.accent) ? d.accent : ''; const lum = (h: string) => { const [a, b, c] = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }); return 0.2126 * a + 0.7152 * b + 0.0722 * c }
+    const mix = (h: string, to: number, k: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + to * k).toString(16).padStart(2, '0')).join(''); let c = own2; if (c) { let g = 0; while (g++ < 12 && (mode === 'dark' ? lum(c) < 0.32 : lum(c) > 0.18)) c = mix(c, mode === 'dark' ? 255 : 0, 0.12) }
+    for (const [k, v] of [['--accent', c], ['--on', c && (lum(c) > 0.25 ? '#12141f' : '#ffffff')], ['--accent-soft', c && c + '24'], ['--c1', c], ['--mark', c]]) if (v) r.style.setProperty(k, v); else r.style.removeProperty(k)
     r.style.setProperty('--gl', String(0.3 + (100 - d.glass) * 0.0068 + 0.05)); r.style.setProperty('--blur', `${14 + d.glass * 0.2}px`)
   }, [d, own, sys, lang])
   return null

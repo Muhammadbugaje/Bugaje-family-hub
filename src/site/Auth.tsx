@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { accounts, db } from '../lib/supabase'
-import { useStore, useT } from '../lib/store'
+import { usePic, useStore, useT } from '../lib/store'
 import { Btn, Field, LangSwitch, Mark, toast } from '../ui/kit'
 
-function Frame({ title, children }: { title: string; children: ReactNode }) { useEffect(() => { document.title = `${title} | Bugaje` }, [title]); return <div className="auth"><div className="art"><img src="/gate/night.jpg" alt="" /></div><main className="side2"><div className="tp"><Link to="/" className="row"><Mark size={42} /><b style={{ fontSize: 19 }}>Bugaje</b></Link><LangSwitch /></div>{children}</main></div> }
+function Frame({ title, children }: { title: string; children: ReactNode }) { const pic = usePic(); useEffect(() => { document.title = `${title} | Bugaje` }, [title]); return <div className="auth"><div className="art"><img src={pic('/gate/night.jpg')} alt="" /></div><main className="side2"><div className="tp"><Link to="/" className="row"><Mark size={42} /><b style={{ fontSize: 19 }}>Bugaje</b></Link><LangSwitch /></div>{children}</main></div> }
 /** Only ever continue to a page inside the family home. */
 const next = (q: URLSearchParams) => { const n = q.get('next') ?? ''; return /^\/home(\/|\?|$)/.test(n) ? n : '/home' }
 export function SignIn() {

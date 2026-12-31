@@ -21,8 +21,15 @@ This repository is public. Names of grandchildren and younger are never in it: t
 | Super admin | yes | yes | all | yes |
 
 ## Pages
-Public: `/`, `/story`, `/story/:chapter`, `/history`, `/town`, `/houses`, `/photos`, `/book`, `/privacy`, `/credits`, `/sign-in`, `/join`, `/forgot`, `/waiting`.
-Family, under `/home`: people, houses, tree, related, story, learn, photos, gatherings, questions, data, members, account, settings.
+Public: `/`, `/story`, `/story/:chapter`, `/history`, `/map`, `/town`, `/houses`, `/photos`, `/book`, `/privacy`, `/credits`, `/sign-in`, `/join`, `/forgot`, `/waiting`.
+Family, under `/home`: people, houses, tree, related, map, story, learn, photos, gatherings, questions, data, members, account, settings.
+
+## Changing the site
+Everything visitors see can be changed under Settings, without code: words, pictures, chapters, lists, wives, layout, colours, logo and numbers. The change is a draft until Publish is pressed, and older versions can be brought back.
+- `src/content` holds the first story, places and lists. What is changed in Settings is laid over them.
+- `vite.config.ts` collects every piece of wording from the source at build time, for the Words tab.
+- `src/three` draws the 3D tree, village and houses.
+- Pictures uploaded in Settings go to the public `site` bucket in Supabase, where only a super admin can add or remove them.
 
 ## Licences
-The Hausa voice (Murya, ADAB-TECH) is CC BY-NC-SA 4.0: non-commercial use only, with credit. Katsina photographs are CC BY-SA 4.0. Both are credited on `/credits`.
+The Hausa voice (Murya, ADAB-TECH) is CC BY-NC-SA 4.0: non-commercial use only, with credit. Katsina photographs are CC BY-SA 4.0. The drawing of Sokoto is in the public domain. Both are credited on `/credits`.

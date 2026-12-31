@@ -1,0 +1,16 @@
+import { MapPin } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { usePeople, useT } from '../lib/store'
+import { housesOf, short } from '../lib/family'
+import { Btn, Seg } from '../ui/kit'
+import { GoogleMap } from '../site/MapPage'
+import { Row, useOpen } from './Person'
+import { norm, Top } from './Shell'
+/** Where the family lives, gathered from "Lives in" on each record. */
+export default function FamilyMap() {
+  const { t } = useT(); const ix = usePeople(); const open = useOpen(); const [house, setHouse] = useState(''); const [at, setAt] = useState(''); const [by, setBy] = useState<'place' | 'house'>('place')
+  const groups = useMemo(() => { const m = new Map<string, { name: string; who: typeof ix.list }>(); for (const p of ix.list) { if (!p.place || p.died || (house && p.house !== +house)) continue; const k = norm(p.place.trim()), g = m.get(k); if (g) g.who.push(p); else m.set(k, { name: p.place.trim(), who: [p] }) } return [...m.values()].sort((a, b) => b.who.length - a.who.length) }, [ix, house]); const cur = groups.find((g) => g.name === at) ?? groups[0]
+  return <><Top title={t('Where we live', 'Inda muke zaune')} />{!groups.length && !house ? <section className="panel pad stack" style={{ justifyItems: 'start' }}><h2 className="h2">{t('No towns are written down yet', 'Ba a rubuta garuruwa ba tukuna')}</h2><p className="mut" style={{ maxWidth: '40em' }}>{t('The book does not say where each person lives now. Open anyone, choose Edit, and fill in “Lives in”. They will appear here, on the map.', 'Littafin bai faɗi inda kowa yake zaune yanzu ba. Buɗe kowa, zaɓi Gyara, ka cike “Wurin zama”. Za su bayyana a nan, a kan taswira.')}</p><Btn kind="solid" onClick={() => location.assign('/home/people')}>{t('Go to People', 'Je zuwa Mutane')}</Btn></section>
+    : <><div className="row wrap" style={{ marginBottom: 16 }}><Seg label={t('Group', 'Rukuni')} value={by} onChange={setBy} items={[['place', t('By town', 'Gari')], ['house', t('One house', 'Gida ɗaya')]]} />{by === 'house' && <select className="in" style={{ width: 'auto' }} aria-label={t('House', 'Gida')} value={house} onChange={(e) => setHouse(e.target.value)}><option value="">{t('All houses', 'Duk gidaje')}</option>{housesOf(ix).map((h) => <option key={h.n} value={h.n}>{h.n}. {short(h.p.name)}</option>)}</select>}</div>
+      {cur ? <div className="placer" style={{ marginTop: 0 }}><div className="panel list" style={{ overflow: 'hidden' }}>{groups.map((g) => <button key={g.name} className="it" aria-current={g === cur} style={{ background: g === cur ? 'var(--accent-soft)' : undefined }} onClick={() => setAt(g.name)}><MapPin size={19} /><span className="grow">{g.name}</span><span className="tag num">{g.who.length}</span></button>)}</div><div><section className="panel pad"><GoogleMap at={cur.name} zoom={12} title={t(`Map of ${cur.name}`, `Taswirar ${cur.name}`)} /></section><section className="panel list" style={{ marginTop: 16, overflow: 'hidden' }}>{cur.who.map((p) => <Row key={p.id} p={p} onClick={() => open('p', p.id)} sub={p.place} />)}</section></div></div> : <p className="panel pad mut">{t('Nobody in this house has a town written down.', 'Babu wanda aka rubuta garinsa a wannan gida.')}</p>}</>}</>
+}

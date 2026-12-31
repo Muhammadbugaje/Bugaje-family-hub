@@ -3,46 +3,45 @@ export interface Person {
   id: string; name: string; byname?: string; sex?: Sex; born?: number; died?: number
   gen: number; house?: number; parent?: string; mother?: string; page: number; order: number
   note?: string; noteHa?: string; photo?: string; removed?: boolean; phone?: string; place?: string; work?: string; added?: boolean
+  surname?: string; kids_surname?: string; spouse?: string
+  /** The name exactly as it is in the records. `name` is what the site shows. */
+  given?: string
 }
 export const MAGAJI: Person = {
   id: 'm', name: 'Alhaji Muhammadu ɗan Giɗaɗo', byname: 'Magajin Bugaje', sex: 'm', born: 1901, died: 1978,
   gen: 0, page: 7, order: 0, photo: '/img/portrait.jpg',
 }
 
-export interface Wife { key: string; name: string; kids: number; en: string; ha: string }
+export interface Wife { key: string; ord?: number; name: string; kids: number; en: string; ha: string }
 
-/* Page 20: everyone who held the title of Magajin Bugaje. */
-export const MAGAJIS = [
-  { n: 1, name: 'Mallam Lali', from: 1909, to: 1913 }, { n: 2, name: 'Mallam Abe', from: 1913, to: 1916 },
-  { n: 3, name: 'Muhamman Naganga', from: 1916, to: 1928 }, { n: 4, name: 'Muhammadu ɗan Giɗaɗo', from: 1928, to: 1978, us: true, id: 'm' },
-  { n: 5, name: 'Muntari ɗan Muhammadu', from: 1978, to: 1982, us: true, id: 'h13' }, { n: 6, name: 'Ali Kaita ɗan Sarkin Kaita Haruna', from: 1982, to: 2000 },
-  { n: 7, name: 'Mainasara ɗan Muhammadu', from: 2000, to: 2016, us: true, id: 'h10' }, { n: 8, name: 'Mannir ɗan Mainasara', from: 2016, to: 0, us: true, id: 'h10-6' },
-]
-export const SARKIS = [
-  { n: 1, name: 'Mal. Ummarun Dunyawa', from: 1803, to: 1842 }, { n: 2, name: 'Abubakar ɗan Ummarun Dunyawa', from: 1842, to: 1889 },
-  { n: 3, name: 'Ibrahim, jikan Ummarun Dunyawa', from: 1889, to: 1897 }, { n: 4, name: 'Sada, jikan Ummarun Dunyawa', from: 1897, to: 1909 },
-  { n: 5, name: 'Shehu ɗan Abdulkarim ɗan Muhammadu Ara', from: 1909, to: 1926 },
-]
 
-/* Page 13 and Appendix II: the generations before and beside the Magaji. */
+/** The generations before and beside the Magaji, joined up from the flat list the admin can edit. */
 export interface Kin { id: string; name: string; role?: [string, string]; years?: string; kids?: Kin[]; photo?: string; main?: boolean }
-const k = (id: string, name: string, role?: [string, string], kids?: Kin[], more: Partial<Kin> = {}): Kin => ({ id, name, role, kids, ...more })
-export const ANCESTORS: Kin = k('ara', 'Malam Muhammadu Ara', ['Scholar, founder of Ƙusa', 'Malami, wanda ya kafa Ƙusa'], [
-  k('abdulkarim', 'Abdulkarim', ['1st Magajin Ƙusa', 'Magajin Ƙusa na 1'], [
-    k('lado', 'Lado', ['3rd Magajin Ƙusa', 'Magajin Ƙusa na 3'], undefined, { years: '1917–1922' }),
-    k('gide', 'Muhammadu Giɗaɗo (Magaji Giɗe)', ['2nd Magajin Ƙusa', 'Magajin Ƙusa na 2'], [
-      k('alu', 'Mande (Alu)', ['4th Magajin Ƙusa', 'Magajin Ƙusa na 4'], undefined, { years: '1922–1932' }),
-      k('aliyu', 'Aliyu', ['6th Magajin Ƙusa', 'Magajin Ƙusa na 6'], undefined, { years: '1935–1936' }),
-      k('m', 'Alhaji Muhammadu', ['4th Magajin Bugaje', 'Magajin Bugaje na 4'], undefined, { years: '1901–1978', photo: '/img/portrait.jpg', main: true }),
-      k('banakowa', 'Hajiya Hasana Banakowa'), k('gambo', 'Hajiya Gambo Tandama'), k('kabel', 'Malama Kabel'),
-    ]),
-    k('shehu', 'Shehu', ['5th Sarkin Sulluɓawa', 'Sarkin Sulluɓawa na 5'], [
-      k('wakili', 'Alhaji Ibrahim (Baba Wakili)', ['Wakilin Bugaje', 'Wakilin Bugaje'], undefined, { years: '1917–1977', photo: '/img/wakili.jpg' }),
-      k('shatambaya', 'Hajiya Binta (Shatambaya)'), k('hassu', 'Hajiya Hassu'), k('kainta', 'Malam Tukur Kainta'), k('nakarkara', 'Malam Abdullahi Nakarkara'),
-      k('tayidadi', 'Malam Abdulkarim (Tayi-daɗi)'), k('fari', 'Alhaji Muhammadu Fari'), k('mau', "Hajiya Ma'u"),
-    ], { years: '1909–1926' }),
-  ]),
-], { years: '1764' })
+export function kinTree(list: { id: string; up?: string; name: string; en?: string; ha?: string; years?: string; photo?: string; main?: boolean }[]): Kin | null {
+  const make = (r: (typeof list)[number], seen: string[]): Kin => { const kids = list.filter((x) => x.up === r.id && !seen.includes(x.id)).map((x) => make(x, [...seen, r.id])); return { id: r.id, name: r.name, role: r.en || r.ha ? [r.en ?? r.ha!, r.ha ?? r.en!] : undefined, years: r.years, photo: r.photo, main: r.main, kids: kids.length ? kids : undefined } }
+  const root = list.find((x) => !x.up); return root ? make(root, []) : null
+}
+
+/* Full names. The records hold what the book wrote, which is mostly one name. The site adds the rest the way the family itself does:
+   the Magaji's children are "Muhammad Bugaje", a son's children carry his first name, a daughter's children carry the family name
+   until someone writes their father's. A last name typed by the family always wins. */
+const TITLE = /^((Alhaji|Alh\.|Hajiya|Hajia|Malam|Malama|Mallam|Mal\.|Dr\.|Prof\.|Engr\.|Arc\.|Barr\.|Major|ACP|CSP|Capt\.)\s+)+/
+export const FAMILY = 'Bugaje'
+const parts = (n: string) => { const title = n.match(TITLE)?.[0] ?? ''; const rest = n.slice(title.length); const by = rest.match(/\s*\(.*\)\s*$/)?.[0].trim() ?? ''; return { title, core: rest.replace(/\s*\(.*\)\s*$/, '').trim(), by } }
+export const firstName = (n: string) => parts(n).core.split(/\s+/)[0] ?? ''
+export function lastName(p: Person, parent?: Person): string {
+  if (p.surname) return p.surname
+  const { core } = parts(p.given ?? p.name), w = core.split(/\s+/)
+  if (p.gen === 0 || w.length > 2 || core.includes(FAMILY)) return ''
+  if (parent?.kids_surname) return parent.kids_surname
+  if (p.gen === 1) return w.length > 1 ? FAMILY : `Muhammad ${FAMILY}`
+  return parent?.sex === 'm' && parent.gen > 0 ? `${firstName(parent.given ?? parent.name)} ${FAMILY}` : FAMILY
+}
+export const fullName = (p: Person, parent?: Person) => { const { title, core, by } = parts(p.given ?? p.name); return [title.trim(), core, lastName(p, parent), by].filter(Boolean).join(' ') }
+/** First and last name only, for small places like doors, lamps and tree labels. */
+export const brief = (p: Person) => { const { core } = parts(p.given ?? p.name); const l = parts(p.name).core.split(/\s+/).pop() ?? ''; return !l || core.endsWith(l) ? core : `${core} ${l}` }
+/** Works in place of the plain records: same people, each with a first and a last name. */
+export const withNames = (list: Person[]): Person[] => { const by = new Map(list.map((p) => [p.id, p])); return list.map((p) => ({ ...p, given: p.name, name: fullName(p, p.parent ? by.get(p.parent) : undefined) })) }
 
 export type Index = { list: Person[]; by: Map<string, Person>; kids: Map<string, Person[]> }
 export function indexPeople(list: Person[]): Index {

@@ -3,9 +3,9 @@ import { short } from '../lib/family'
 /* The arch of the family's own logo. Point at a door and it opens. */
 const ARCH = 'M8 152V70C8 36 28 14 60 4c32 10 52 32 52 66v82Z', IN = 'M22 152V73c0-26 14-43 38-52 24 9 38 26 38 52v79Z'
 const TRI = [[15, 140], [15, 122], [15, 104], [15, 86], [18, 68], [25, 51], [36, 37], [50, 26]]
-export function Door({ n, name, years, inside, gone, onClick }: { n: number; name: string; years?: string; inside: string; gone?: boolean; onClick?: () => void }) {
+export function Door({ n, name, years, inside, gone, open, onClick }: { n: number; name: string; years?: string; inside: string; gone?: boolean; open?: boolean; onClick?: () => void }) {
   const id = useId(); const col = ['#0f6b45', '#1d3579', '#b4562a'][n % 3]
-  return <button type="button" className="door" onClick={onClick} aria-label={`${n}. ${name}${years ? ', ' + years : ''}. ${inside}`}>
+  return <button type="button" className={`door ${open ? 'open' : ''}`} onClick={onClick} aria-label={`${n}. ${name}${years ? ', ' + years : ''}. ${inside}`}>
     <span className="fr"><svg viewBox="0 0 120 152" aria-hidden>
       <defs><clipPath id={id}><path d={IN} /></clipPath><linearGradient id={id + 'g'} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffd999" /><stop offset="1" stopColor="#e89b45" /></linearGradient><linearGradient id={id + 'w'} x1="0" y1="0" x2="1" y2="0"><stop stopColor="#5d3219" /><stop offset=".5" stopColor="#7d4825" /><stop offset="1" stopColor="#5d3219" /></linearGradient></defs>
       <path d={ARCH} fill="#f6efe2" stroke="#15204d" strokeWidth="3.4" strokeLinejoin="round" />

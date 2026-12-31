@@ -3,24 +3,24 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import './styles.css'
-import { useStore } from './lib/store'
+import { PREVIEW, useStore } from './lib/store'
 import { Theme, Toasts, useStill } from './ui/kit'
 import { Player } from './ui/Player'
 import { Site } from './site/Site'
-import { BookPage, CreditsPage, HistoryPage, HousesPage, Missing, PhotosPage, PrivacyPage, StoryChapter, StoryIndex, TownPage } from './site/Pages'
+import { MapPage, BookPage, CreditsPage, HistoryPage, HousesPage, Missing, PhotosPage, PrivacyPage, StoryChapter, StoryIndex, TownPage } from './site/Pages'
 import { Forgot, Join, SignIn, Waiting } from './site/Auth'
 const Shell = lazy(() => import('./app/Shell'))
 const L = (f: () => Promise<Record<string, React.ComponentType>>, n: string) => lazy(async () => ({ default: (await f())[n] }))
 const family = () => import('./app/Family') as unknown as Promise<Record<string, React.ComponentType>>, learn = () => import('./app/Learn') as unknown as Promise<Record<string, React.ComponentType>>, care = () => import('./app/Care') as unknown as Promise<Record<string, React.ComponentType>>
 const adm = () => import('./app/Admin') as unknown as Promise<Record<string, React.ComponentType>>
-const Home = lazy(() => import('./app/Home')), Settings = lazy(() => import('./app/Settings')), Tree = lazy(() => import('./app/Tree'))
+const FamilyMap = lazy(() => import('./app/FamilyMap')); const Home = lazy(() => import('./app/Home')), Settings = lazy(() => import('./app/Settings')), Tree = lazy(() => import('./app/Tree'))
 const People = L(family, 'People'), Houses = L(family, 'Houses'), Related = L(family, 'Related'), Story = L(learn, 'StoryPage'), Learn = L(learn, 'Learn'), Photos = L(learn, 'Photos'), Gatherings = L(care, 'Gatherings'), Members = L(adm, 'Members'), Account = L(adm, 'Account'), Questions = L(care, 'Questions'), Data = L(care, 'Data')
 
 function Root() {
-  const { pathname, search } = useLocation(); const preview = new URLSearchParams(search).has('preview'); const live = useStore((s) => s.design), draft = useStore((s) => s.draft); const still = useStill(); const inApp = pathname.startsWith('/home'); useEffect(() => { const s = useStore.getState(); void s.loadPublic(); if (!preview) void s.enter() }, [])
+  const { pathname } = useLocation(); const preview = PREVIEW; const live = useStore((s) => s.design), draft = useStore((s) => s.draft); const still = useStill(); const inApp = pathname.startsWith('/home'); useEffect(() => { const s = useStore.getState(); void s.loadPublic(); if (!preview) void s.enter() }, [])
   return <MotionConfig reducedMotion={still ? 'always' : 'user'}><Theme d={preview ? draft : live} preview={preview} /><div className={inApp ? 'app-on' : ''}><Suspense fallback={<div style={{ minHeight: '100dvh' }} />}><Routes><Route path="/" element={<Site />} />
-    <Route path="/home" element={<Shell />}><Route index element={<Home />} /><Route path="people" element={<People />} /><Route path="houses" element={<Houses />} /><Route path="tree" element={<Tree />} /><Route path="related" element={<Related />} /><Route path="story" element={<Story />} /><Route path="learn" element={<Learn />} /><Route path="photos" element={<Photos />} /><Route path="gatherings" element={<Gatherings />} /><Route path="questions" element={<Questions />} /><Route path="data" element={<Data />} /><Route path="members" element={<Members />} /><Route path="account" element={<Account />} /><Route path="settings" element={<Settings />} /></Route>
-    <Route path="/story" element={<StoryIndex />} /><Route path="/story/:id" element={<StoryChapter />} /><Route path="/history" element={<HistoryPage />} /><Route path="/town" element={<TownPage />} /><Route path="/houses" element={<HousesPage />} /><Route path="/photos" element={<PhotosPage />} /><Route path="/book" element={<BookPage />} /><Route path="/privacy" element={<PrivacyPage />} /><Route path="/credits" element={<CreditsPage />} />
+    <Route path="/home" element={<Shell />}><Route index element={<Home />} /><Route path="people" element={<People />} /><Route path="houses" element={<Houses />} /><Route path="tree" element={<Tree />} /><Route path="map" element={<FamilyMap />} /><Route path="related" element={<Related />} /><Route path="story" element={<Story />} /><Route path="learn" element={<Learn />} /><Route path="photos" element={<Photos />} /><Route path="gatherings" element={<Gatherings />} /><Route path="questions" element={<Questions />} /><Route path="data" element={<Data />} /><Route path="members" element={<Members />} /><Route path="account" element={<Account />} /><Route path="settings" element={<Settings />} /></Route>
+    <Route path="/story" element={<StoryIndex />} /><Route path="/story/:id" element={<StoryChapter />} /><Route path="/map" element={<MapPage />} /><Route path="/history" element={<HistoryPage />} /><Route path="/town" element={<TownPage />} /><Route path="/houses" element={<HousesPage />} /><Route path="/photos" element={<PhotosPage />} /><Route path="/book" element={<BookPage />} /><Route path="/privacy" element={<PrivacyPage />} /><Route path="/credits" element={<CreditsPage />} />
     <Route path="/sign-in" element={<SignIn />} /><Route path="/join" element={<Join />} /><Route path="/waiting" element={<Waiting />} /><Route path="/forgot" element={<Forgot />} /><Route path="*" element={<Missing />} /></Routes></Suspense>{!preview && <Player />}</div><Toasts /></MotionConfig>
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><Root /></BrowserRouter></StrictMode>)

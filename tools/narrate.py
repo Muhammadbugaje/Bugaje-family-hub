@@ -58,7 +58,7 @@ for v,(lang,mk) in V.items():
                 a=say(s); mk_.append([i,j,round(t,2)]); g=.34; add(a,g); t+=len(a)/sr+g
             add(np.zeros(1,'float32'),.4); t+=.4+1/sr
         x=np.concatenate(parts); x=x/max(abs(x).max(),1e-6)*.89
-        e=lameenc.Encoder(); e.set_bit_rate(56); e.set_in_sample_rate(sr); e.set_channels(1); e.set_quality(2); e.silence() if hasattr(e,'silence') else None
+        e=lameenc.Encoder(); e.set_bit_rate(40); e.set_in_sample_rate(sr); e.set_channels(1); e.set_quality(2); e.silence() if hasattr(e,'silence') else None
         b=e.encode((x*32767).astype('int16').tobytes())+e.flush(); open(f'{out}/{ch["id"]}.mp3','wb').write(b)
         marks[ch['id']]={'d':round(len(x)/sr,2),'m':mk_}; print(v,ch['id'],marks[ch['id']]['d'],flush=True)
     json.dump(marks,open(f'{out}/marks.json','w'))
