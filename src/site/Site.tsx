@@ -1,7 +1,7 @@
 import { flip } from '../ui/ink'
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useTransform, type MotionValue } from 'motion/react'
-import { BookOpen, ChevronLeft, ChevronRight, Headphones, MapPin, Menu, Moon, Star, Sun, UserRound } from 'lucide-react'
-import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
+import { BookOpen, ChevronLeft, ChevronRight, Headphones, MapPin, Menu, Star, UserRound } from 'lucide-react'
+import { lazy, memo, Suspense, useEffect, useRef, useState, useId } from 'react'
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDesign, useList, useNumbers, usePic, usePublicTree, useStore, useT, LAYOUT_SECTIONS, type Chapter as Ch, type Design, type SectionId } from '../lib/store'
 import type { Office } from '../content/lists'
@@ -124,7 +124,7 @@ export function Site() {
   const S: Record<SectionId, React.ReactNode> = { story: <Story rail={rail} />, gallery: <Gallery />, numbers: <Numbers d={d} />, timeline: <Timeline />, magajis: <Magajis />, town: <Town />, places: <Places />, giving: <Giving />, houses: <Houses />, photos: <Photos />, book: <Book />, enter: <EnterSec /> }
   return <div className="site"><Nav dark={dark} /><main ref={box}><Hero d={d} key={heroId} />{d.sections.filter((s) => !d.hidden.includes(s)).map((s) => <div key={s} style={{ display: 'contents' }}>{S[s]}</div>)}</main><Foot /></div>
 }
-export function ModeBtn({ icon }: { icon?: boolean }) { const { t } = useT(); const own = useStore((s) => s.themeOwn); useStore((s) => s.design.mode); const dark = own ? own === 'dark' : document.documentElement.dataset.mode === 'dark'; return <Btn kind="none" icon={icon ?? true} onClick={(e) => flip(e.currentTarget)} aria-label={dark ? t('Turn on the light', 'Kunna haske') : t('Dark mode', 'Yanayin duhu')}>{dark ? <Sun /> : <Moon />}</Btn> }
+export function ModeBtn({ icon }: { icon?: boolean }) { const { t } = useT(); const id = 'orb' + useId().replace(/\W/g, ''); const own = useStore((s) => s.themeOwn); useStore((s) => s.design.mode); const dark = own ? own === 'dark' : document.documentElement.dataset.mode === 'dark'; return <Btn kind="none" icon={icon ?? true} onClick={(e) => flip(e.currentTarget)} aria-label={dark ? t('Turn on the light', 'Kunna haske') : t('Dark mode', 'Yanayin duhu')}><span className={`orb ${dark ? 'dk' : ''}`} aria-hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><mask id={id}><rect width="24" height="24" fill="#fff" /><circle className="bite" cx="14.7" cy="9.3" r="4.7" fill="#000" /></mask><circle className="disc" cx="12" cy="12" r="5" fill="currentColor" stroke="none" mask={`url(#${id})`} /><g className="rays"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></g></svg></span></Btn> }
 export function Nav({ dark }: { dark?: boolean }) {
   const { t } = useT(); const [open, set] = useState(false); const loc = useLocation(); const pages = useList('nav').filter((x) => !x.off); useEffect(() => set(false), [loc.pathname])
   return <><Lens as="nav" className={`pub-nav ${dark ? 'clear' : ''}`} radius={31} aria-label={t('Main', 'Babban menu')}><Link to="/" className="row lg" aria-label="Bugaje" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}><Mark size={42} /><b style={{ fontSize: 19, letterSpacing: '-.02em' }}>Bugaje</b></Link><div className="links">{pages.map((x) => <NavLink key={x.to} to={x.to}>{t(x.en, x.ha)}</NavLink>)}</div><ModeBtn /><LangSwitch /><Btn kind="none" icon className="burger" onClick={() => set(true)} aria-label={t('Menu', 'Menu')}><Menu /></Btn><Enter kind={dark ? 'white' : 'solid'} /></Lens>

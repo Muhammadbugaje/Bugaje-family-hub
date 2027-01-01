@@ -1,15 +1,17 @@
 import { lazy, StrictMode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import './styles.css'
+import './polish.css'
 import { PREVIEW, useStore } from './lib/store'
 import { Theme, Toasts, useStill } from './ui/kit'
 import { NewVersion, startApp } from './ui/Install'
+import { Pages } from './ui/Pages'
 import { Player } from './ui/Player'
 import { Site } from './site/Site'
 import { MapPage, BookPage, CreditsPage, HistoryPage, HousesPage, Missing, PhotosPage, PrivacyPage, StoryChapter, StoryIndex, TownPage } from './site/Pages'
-import { Forgot, Join, SignIn, Waiting } from './site/Auth'
+import { Forgot, Join, SignIn, Waiting, Welcome } from './site/Auth'
 const Film = lazy(() => import('./site/Film'))
 import { Check, Share } from './site/Check'
 const Shell = lazy(() => import('./app/Shell'))
@@ -22,12 +24,12 @@ const People = L(people, 'People'), Fill = L(people, 'Fill'), Meet = L(() => imp
 
 function Root() {
   const { pathname } = useLocation(); const preview = PREVIEW; const live = useStore((s) => s.design), draft = useStore((s) => s.draft); const still = useStill(); const inApp = pathname.startsWith('/home'); useEffect(() => { const s = useStore.getState(); void s.loadPublic(); if (!preview) void s.enter() }, [])
-  return <MotionConfig reducedMotion={still ? 'always' : 'user'}><Theme d={preview ? draft : live} preview={preview} /><div className={inApp ? 'app-on' : ''}><Suspense fallback={<div style={{ minHeight: '100dvh' }} />}><Routes><Route path="/" element={<Site />} />
+  return <MotionConfig reducedMotion={still ? 'always' : 'user'}><Theme d={preview ? draft : live} preview={preview} /><div className={inApp ? 'app-on' : ''}><Suspense fallback={<div data-wait style={{ minHeight: '100dvh' }} />}><Routes><Route path="/" element={<Site />} />
     <Route path="/home" element={<Shell />}><Route index element={<Home />} /><Route path="people" element={<People />} /><Route path="fill" element={<Fill />} /><Route path="meet" element={<Meet />} /><Route path="work" element={<Work />} /><Route path="houses" element={<Houses />} /><Route path="tree" element={<Tree />} /><Route path="map" element={<FamilyMap />} /><Route path="related" element={<Related />} /><Route path="story" element={<Story />} /><Route path="learn" element={<Learn />} /><Route path="photos" element={<Photos />} /><Route path="gatherings" element={<Gatherings />} /><Route path="house" element={<House />} /><Route path="voice" element={<Voice />} /><Route path="honours" element={<Honours />} /><Route path="sounds" element={<Sounds />} /><Route path="twins" element={<Twins />} /><Route path="books" element={<Books />} /><Route path="questions" element={<Questions />} /><Route path="data" element={<Data />} /><Route path="members" element={<Members />} /><Route path="account" element={<Account />} /><Route path="settings" element={<Settings />} /></Route>
     <Route path="/story" element={<StoryIndex />} /><Route path="/story/:id" element={<StoryChapter />} /><Route path="/map" element={<MapPage />} /><Route path="/history" element={<HistoryPage />} /><Route path="/town" element={<TownPage />} /><Route path="/houses" element={<HousesPage />} /><Route path="/photos" element={<PhotosPage />} /><Route path="/book" element={<BookPage />} /><Route path="/privacy" element={<PrivacyPage />} /><Route path="/credits" element={<CreditsPage />} />
-    <Route path="/film" element={<Suspense fallback={null}><Film /></Suspense>} /><Route path="/check" element={<Check />} /><Route path="/check/:code" element={<Check />} /><Route path="/share" element={<Share />} /><Route path="/sign-in" element={<SignIn />} /><Route path="/join" element={<Join />} /><Route path="/waiting" element={<Waiting />} /><Route path="/forgot" element={<Forgot />} /><Route path="*" element={<Missing />} /></Routes></Suspense>{!preview && <Player />}{!preview && <NewVersion />}</div><Toasts /></MotionConfig>
+    <Route path="/film" element={<Suspense fallback={null}><Film /></Suspense>} /><Route path="/check" element={<Check />} /><Route path="/check/:code" element={<Check />} /><Route path="/share" element={<Share />} /><Route path="/sign-in" element={<SignIn />} /><Route path="/join" element={<Join />} /><Route path="/welcome" element={<Welcome />} /><Route path="/waiting" element={<Waiting />} /><Route path="/forgot" element={<Forgot />} /><Route path="*" element={<Missing />} /></Routes></Suspense>{!preview && <Player />}{!preview && <NewVersion />}</div><Toasts /><i className="vt-rim" aria-hidden /></MotionConfig>
 }
 /* Phones only show the pressed look of a button when the page listens for touches. */
 document.addEventListener('touchstart', () => {}, { passive: true })
 startApp()
-createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><Root /></BrowserRouter></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><Pages><Root /></Pages></StrictMode>)

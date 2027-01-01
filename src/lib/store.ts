@@ -4,8 +4,10 @@ import { useMemo } from 'react'
 import { fullName, grown, groupBy, indexPeople, MAGAJI, withNames, type Job, type Marriage, type Person, type Study, type Wife } from './family'
 import { forgetShots } from './media'
 import { LISTS, type Lists } from '../content/lists'
+import { deep, swapper } from './live'
 import { db } from './supabase'
 import type { Canvas } from './canvas'
+import type { Letter } from './invite'
 
 export type Lang = 'en' | 'ha'
 export type LayoutId = 'door' | 'portrait' | 'chronicle' | 'grove' | 'book' | 'courtyard' | 'listen'
@@ -25,6 +27,8 @@ export interface Design {
   numbers: Record<NumKey, { mode: NumMode; own: number }>; publicNames: boolean
   /** Everything the family has changed: words by their English original, pictures by their first address, whole lists, and the story. */
   texts: Record<string, [string, string]>; pics: Record<string, string>; lists: Partial<Lists>; story: Chapter[] | null; parts: Part[] | null
+  /** The invitation and the new-code message, where the admin has rewritten them. */
+  letters?: Partial<Record<'new' | 'again', Partial<Record<Lang, Partial<Letter>>>>>
 }
 export const LAYOUT_SECTIONS: Record<LayoutId, SectionId[]> = {
   door: ['numbers', 'story', 'gallery', 'town', 'places', 'houses', 'magajis', 'giving', 'photos', 'timeline', 'book', 'enter'],
@@ -46,12 +50,12 @@ export const DEFAULT: Design = {
 /** A design saved before a section existed still gets that section, just before the last one. */
 export const whole = (d: Partial<Design> | undefined): Design => { const x = { ...DEFAULT, ...d }; const miss = LAYOUT_SECTIONS.door.filter((k) => !x.sections.includes(k)); return miss.length ? { ...x, sections: [...x.sections.filter((k) => k !== 'enter'), ...miss.filter((k) => k !== 'enter'), 'enter'] } : x }
 export type Role = 'member' | 'lead' | 'admin'
-export type Access = 'loading' | 'out' | 'pending' | 'in' | 'offline'
+export type Access = 'loading' | 'out' | 'pending' | /** Came in with a one-time code and has no password of their own yet. */ 'first' | 'in' | 'offline'
 export interface Change { id: string; person?: string; house?: number; kind: 'edit' | 'add' | 'remove'; before?: Partial<Person>; after: Partial<Person>; why: string; by_user: string; by_name: string; by_role: Role; at: string; status: 'waiting' | 'approved' | 'declined' }
 export interface LogRow { id: number; at: string; who: string; role: Role; en: string; ha: string }
 export interface Gathering { id: string; name: string; date: string; place: string; note: string; time?: string; link?: string; created_by?: string; coming: string[] }
 export interface Question { id: string; page: string; en: string; ha: string; more_en: string; more_ha: string; picks: [string, string, string][]; answer?: string; answer_by?: string }
-export interface Member { user_id: string; email: string; name: string; note: string; role: Role | 'pending'; house?: number; person_id?: string; person_ok?: boolean; may?: May[]; created_at: string }
+export interface Member { user_id: string; email: string; name: string; note: string; role: Role | 'pending'; house?: number; person_id?: string; person_ok?: boolean; may?: May[]; created_at: string; must_change?: boolean; code_until?: string; seen_at?: string }
 /** What the super admin can hand to one account, one at a time. Nobody has any of them to begin with. */
 export type May = 'photos' | 'tag' | 'board' | 'gather' | 'answer'
 export interface Shot { id: string; path: string; caption: string; event: string; year?: number; w?: number; h?: number; people: string[]; ord: number; by_user?: string; at: string; /** Who stands where, in hundredths of the picture's width and height. */ pins?: Pin[]; /** The picture before it was cropped or turned. */ orig?: string; house?: number; front?: boolean }
@@ -92,7 +96,7 @@ async function all(table: string, order: string): Promise<Row[]> {
 
 interface State {
   lang: Lang; design: Design; draft: Design; pub?: PublicFamily; voice: { en: string; ha: string }; rate: number; useOwn: boolean; learned: Record<string, number>; heard?: { ch: number; para: number }; themeOwn?: 'light' | 'dark'; /** The visitor has agreed to load Google's map. */ maps?: boolean; /** How this person last looked at the tree and the houses. */ view3?: boolean; house3?: boolean
-  access: Access; uid?: string; email?: string; name?: string; role: Role | null; me?: string; house?: number; acting?: { id: string; why: string; until: number }; ready: boolean
+  access: Access; /** The one-time code ran out before it was used. */ codeOld?: boolean; uid?: string; email?: string; name?: string; role: Role | null; me?: string; house?: number; acting?: { id: string; why: string; until: number }; ready: boolean
   people: Person[]; wives: Wife[]; questions: Question[]; changes: Change[]; log: LogRow[]; gatherings: Gathering[]; versions: { id: number; at: string; design: Design }[]; members: Member[];
   marriages: Marriage[]; studies: Study[]; jobs: Job[]; photos: Shot[]; knows: Know[]; posts: Post[]; lessons: Lesson[]; learners: Learner[]; links: FamilyLink[]; /** The admin has joined this account to `me`. */ meOk?: boolean; may: May[]
   requests: Ask[]; stores: Store[]; tournaments: Tournament[]; scores: Score[]; cert_designs: CertDesign[]; certificates: Certificate[]; notices: Notice[]; honours: Honour[]; voices: Voice[]; sounds: Sound[]; apart: { a: string; b: string }[]; merges: Merge[]; front: Front[]; readings: Reading[]
@@ -124,7 +128,8 @@ export const useStore = create<State>()(persist((set, get) => ({
     const { data: m, error } = await db.from('members').select('*').eq('user_id', u.id).maybeSingle()
     if (error) { set({ access: 'offline' }); return }
     if (!m) { await db.auth.signOut(); set({ ...EMPTY, access: 'out' }); return }
-    const pending = m.role === 'pending'
+    if (m.must_change) { set({ ...EMPTY, uid: u.id, email: u.email, name: m.name, codeOld: !m.code_until || new Date(m.code_until) < new Date(), access: 'first' }); return }
+    const pending = m.role === 'pending'; void db.rpc('seen').then(() => {})
     set({ uid: u.id, email: u.email, name: m.name, me: m.person_id ?? undefined, meOk: !!m.person_ok, may: m.may ?? [], house: m.house ?? undefined, role: pending ? null : m.role, access: pending ? 'pending' : 'in' })
     if (!pending) await get().loadFamily()
   },
@@ -163,7 +168,13 @@ export const useStore = create<State>()(persist((set, get) => ({
   /* Points, tournament places, hellos and notices from others appear without reloading. */
   live: () => {
     const put = (t: 'learners' | 'scores' | 'knows' | 'notices', k: (x: Row) => string) => (e: { eventType: string; new: Row; old: Row }) => set((s) => { const row = e.eventType === 'DELETE' ? e.old : e.new, l = s[t] as unknown as Row[], rest = l.filter((x) => k(x) !== k(row)); return { [t]: e.eventType === 'DELETE' ? rest : t === 'notices' ? [clean(row), ...rest] : [...rest, clean(row)] } as never })
-    const c = db.channel('family').on('postgres_changes', { event: '*', schema: 'public', table: 'learners' }, put('learners', (x) => x.user_id as string) as never).on('postgres_changes', { event: '*', schema: 'public', table: 'scores' }, put('scores', (x) => `${x.tournament}${x.user_id}`) as never).on('postgres_changes', { event: '*', schema: 'public', table: 'knows' }, put('knows', (x) => `${x.user_id}${x.person}`) as never).on('postgres_changes', { event: '*', schema: 'public', table: 'notices' }, put('notices', (x) => x.id as string) as never).subscribe(); return () => { void db.removeChannel(c) }
+    const on = (t: string, f: (e: never) => void) => c.on('postgres_changes' as never, { event: '*', schema: 'public', table: t } as never, f as never)
+    /* A corrected name or a new child reaches every open screen: the records, the tree, the houses, the counts and the scenes. Many at once are gathered into one reading. */
+    let wait = 0, all = 0; const soon = (every: boolean) => { if (every) all = 1; clearTimeout(wait); wait = window.setTimeout(() => { const e = all; all = 0; void get().loadPublic(); if (e) void get().loadFamily() }, 1500) }
+    const c = db.channel('family'); on('learners', put('learners', (x) => x.user_id as string) as never); on('scores', put('scores', (x) => `${x.tournament}${x.user_id}`) as never); on('knows', put('knows', (x) => `${x.user_id}${x.person}`) as never); on('notices', put('notices', (x) => x.id as string) as never)
+    on('people', ((e: { eventType: string; new: Row; old: Row }) => { if (e.eventType !== 'UPDATE') return soon(true); set((s) => ({ people: s.people.map((p) => (p.id === e.new.id ? { ...p, phone: p.phone, email: p.email, share: p.share, ...toPerson(e.new) } : p)) })); soon(false) }) as never)
+    for (const t of ['marriages', 'studies', 'jobs', 'photos', 'honours'] as const) on(t, ((e: { eventType: string; new: Row; old: Row }) => set((s) => { const l = s[t] as unknown as Row[], id = (e.eventType === 'DELETE' ? e.old : e.new).id, rest = l.filter((x) => x.id !== id); return { [t]: e.eventType === 'DELETE' ? rest : l.some((x) => x.id === id) ? l.map((x) => (x.id === id ? clean(e.new) : x)) : t === 'honours' ? [clean(e.new), ...l] : [...l, clean(e.new)] } as never })) as never)
+    for (const t of ['wives', 'gatherings', 'rsvps', 'questions']) on(t, () => soon(true)); on('site_design', () => soon(false)); c.subscribe(); return () => { clearTimeout(wait); void db.removeChannel(c) }
   },
   bringBack: async (id) => { const y = done(await db.from('people').update({ removed: false }).eq('id', id)); await Promise.all([get().loadFamily(), get().loadPublic()]); return y },
   bringIn: async (edits, added) => {
@@ -187,7 +198,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   savePerson: async (id, p) => {
     const s = get(); if (s.acting) return false; const { order, noteHa, ...rest } = p; const patch: Row = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v ?? null])); if ('order' in p) patch.ord = order; if ('noteHa' in p) patch.note_ha = noteHa ?? null
     if (!done(await db.rpc('save_person', { pid: id, patch }))) return false
-    const { data } = await db.from('people').select('*').eq('id', id).maybeSingle(); const c = (await db.from('contacts').select('phone,email,share').eq('person', id).maybeSingle()).data; if (data) set({ people: get().people.map((x) => (x.id === id ? { ...toPerson(data), ...(c ? clean<Partial<Person>>(c) : {}) } : x)) }); return true
+    const { data } = await db.from('people').select('*').eq('id', id).maybeSingle(); const c = (await db.from('contacts').select('phone,email,share').eq('person', id).maybeSingle()).data; if (data) set({ people: get().people.map((x) => (x.id === id ? { ...toPerson(data), ...(c ? clean<Partial<Person>>(c) : {}) } : x)) }); void get().loadPublic(); return true
   },
   putRow: async (t, row) => {
     if (get().acting) return false; const v: Row = Object.fromEntries(Object.entries(row).map(([k, x]) => [k, x ?? null])); const id = v.id as string | undefined; delete v.id
@@ -223,15 +234,15 @@ export function useNumbers(d: Design) {
   return { shown, counted, ready: !!pub }
 }
 export function useT() {
-  const lang = useStore((s) => s.lang), texts = useDesign().texts, i = lang === 'ha' ? 1 : 0
-  const t = (en: string, ha: string) => texts[en]?.[i] || (i ? ha : en)
+  const lang = useStore((s) => s.lang), texts = useDesign().texts, i = lang === 'ha' ? 1 : 0, live = swapper(useStore((s) => s.pub))
+  const t = (en: string, ha: string) => { const x = texts[en]?.[i] || (i ? ha : en); return live ? live(x) : x }
   return { lang, t, pick: (p: [string, string]) => t(p[0], p[1]) }
 }
 export const useDesign = () => useStore((s) => (PREVIEW ? s.draft : s.design))
 export const nowDesign = () => { const s = useStore.getState(); return PREVIEW ? s.draft : s.design }
 /** Every built-in picture goes through this, so the admin can put another in its place. */
 export function usePic() { const pics = useDesign().pics; return (src: string) => pics[src] || src }
-export function useList<K extends keyof Lists>(k: K): Lists[K] { return (useDesign().lists[k] as Lists[K] | undefined) ?? LISTS[k] }
+export function useList<K extends keyof Lists>(k: K): Lists[K] { const l = (useDesign().lists[k] as Lists[K] | undefined) ?? LISTS[k], live = swapper(useStore((s) => s.pub)); return useMemo(() => (live ? deep(l, live) : l), [l, live]) }
 /** Who may change things right now. Seeing the site as someone else is always view-only. */
 export function useCan() {
   const role = useStore((s) => s.role), acting = useStore((s) => s.acting)

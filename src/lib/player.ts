@@ -1,4 +1,6 @@
+import { useMemo } from 'react'
 import { create } from 'zustand'
+import { deep, swapper } from './live'
 import story from '../content/story.json'
 import parts from '../content/parts.json'
 import { nowDesign, useDesign, useStore, type Chapter, type Lang, type Part } from './store'
@@ -6,7 +8,7 @@ import { getBlob } from './media'
 
 /* The story as it was written. The admin may change it, so pages ask for useStory() and never read this directly. */
 export const FIRST_STORY = story as Chapter[], FIRST_PARTS = parts as Part[]
-export const useStory = () => useDesign().story ?? FIRST_STORY
+export const useStory = () => { const d = useDesign().story ?? FIRST_STORY, live = swapper(useStore((s) => s.pub)); return useMemo(() => (live ? deep(d, live) : d), [d, live]) }
 export const useParts = () => useDesign().parts ?? FIRST_PARTS
 export const nowStory = () => nowDesign().story ?? FIRST_STORY
 const words = (c?: Chapter, l: Lang = 'en') => c?.p.map((x) => x[l].trim()).join('\n') ?? ''

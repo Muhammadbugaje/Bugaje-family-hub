@@ -6,6 +6,11 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const out = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
 
+/* One-time codes look like K7PM-3XQD. No letters or numbers that are easily mistaken for one another. They stop working after two weeks. */
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CODE = /^[A-HJ-NP-Z2-9]{4}-?[A-HJ-NP-Z2-9]{4}$/, DAYS = 14
+const fresh = () => [...crypto.getRandomValues(new Uint8Array(8))].map((x, i) => (i === 4 ? '-' : '') + ABC[x % 32]).join('')
+const until = () => new Date(Date.now() + DAYS * 864e5).toISOString()
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return out({ error: 'method' }, 405)
@@ -28,9 +33,21 @@ Deno.serve(async (req) => {
 
   const { data: u } = await db.auth.getUser((req.headers.get('Authorization') ?? '').replace(/^Bearer /, ''))
   if (!u?.user) return out({ error: 'signed_out' }, 401)
-  const { data: me } = await db.from('members').select('role').eq('user_id', u.user.id).single()
-  if (me?.role !== 'admin') return out({ error: 'not_allowed' }, 403)
-  const fresh = () => { const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(12)); return [...r].map((x, i) => (i && i % 4 === 0 ? '-' : '') + abc[x % abc.length]).join('') }
+  const { data: me } = await db.from('members').select('role,must_change,code_until').eq('user_id', u.user.id).single()
+  /* The owner of a one-time code chooses their own password. Nothing in the family home opens before this. */
+  if (b.action === 'first') {
+    const password = String(b.password ?? '')
+    if (!me?.must_change) return out({ error: 'not_needed' }, 400)
+    if (!me.code_until || new Date(me.code_until) < new Date()) return out({ error: 'code_old' }, 403)
+    if (password.length < 8 || password.length > 72 || CODE.test(password.trim().toUpperCase())) return out({ error: 'weak_password' }, 400)
+    const { error } = await db.auth.admin.updateUserById(u.user.id, { password })
+    if (error) return out({ error: error.code === 'weak_password' ? 'weak_password' : 'server' }, 400)
+    const { error: e2 } = await db.from('members').update({ must_change: false, code_until: null }).eq('user_id', u.user.id)
+    if (e2) return out({ error: 'server' }, 500)
+    await db.rpc('end_sessions', { uid: u.user.id })
+    return out({ ok: true })
+  }
+  if (me?.role !== 'admin' || me.must_change) return out({ error: 'not_allowed' }, 403)
   /* The super admin makes an account for one person in the records. One person has one account. */
   if (b.action === 'create') {
     const email = s('email', 200).toLowerCase(), person = s('person', 80)
@@ -42,19 +59,25 @@ Deno.serve(async (req) => {
     const password = fresh(), name = s('name', 120) || p.name
     const { data: made, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } })
     if (error) return out({ error: error.code === 'email_exists' ? 'email_exists' : 'server' }, 400)
-    const { error: me2 } = await db.from('members').update({ role: 'member', person_id: person, person_ok: true }).eq('user_id', made.user.id)
+    const { error: me2 } = await db.from('members').update({ role: 'member', person_id: person, person_ok: true, must_change: true, code_until: until() }).eq('user_id', made.user.id)
     if (me2) { await db.auth.admin.deleteUser(made.user.id); return out({ error: 'taken' }, 400) }
     await db.from('requests').update({ status: 'made' }).eq('person', person).eq('status', 'waiting')
-    return out({ password, user: made.user.id })
+    return out({ password, user: made.user.id, days: DAYS })
   }
   const id = s('user', 40)
   if (!id || id === u.user.id) return out({ error: 'bad_request' }, 400)
   if (b.action === 'password') {
     const password = fresh()
+    /* Lock first: if anything fails half way, the account is closed and not open. */
+    const { error: e1 } = await db.from('members').update({ must_change: true, code_until: until() }).eq('user_id', id)
+    if (e1) return out({ error: 'server' }, 500)
     const { error } = await db.auth.admin.updateUserById(id, { password })
-    return error ? out({ error: 'server' }, 500) : out({ password })
+    if (error) return out({ error: 'server' }, 500)
+    await db.rpc('end_sessions', { uid: id })
+    return out({ password, days: DAYS })
   }
   if (b.action === 'remove') {
+    await db.rpc('end_sessions', { uid: id })
     const { error } = await db.auth.admin.deleteUser(id)
     return error ? out({ error: 'server' }, 500) : out({ ok: true })
   }

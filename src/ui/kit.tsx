@@ -1,4 +1,5 @@
-import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useDragControls, usePresence, useReducedMotion } from 'motion/react'
+import { placeNow, pour, pressed, swallow } from './from'
 import { ArrowLeft, Check, TriangleAlert, X } from 'lucide-react'
 import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ImgHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -67,7 +68,7 @@ export function Shot({ src, tiny, alt = '', ...p }: { src: string; tiny?: boolea
 
 /* One modal for everything: centred on a computer, a bottom sheet you can flick away on a phone. */
 export function Sheet({ open, onClose, onBack, keep = '', title, children, foot, width = 560 }: { open: boolean; onClose: () => void; /** What the arrow does, if it is not the same as closing. */ onBack?: () => void; /** Names what is inside, so coming back finds the same place. */ keep?: string; title: ReactNode; children: ReactNode; foot?: ReactNode; width?: number }) {
-  const { t } = useT(); const still = useStill(); const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null); useKeep(inner, open, keep); const drag = useDragControls(); const back = useRef<Element | null>(null); const id = useId(); const close = useRef(onClose); close.current = onClose
+  const still = useStill(); const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null); useKeep(inner, open, keep); const drag = useDragControls(); const back = useRef<Element | null>(null); const id = useId(); const close = useRef(onClose); close.current = onClose
   const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width:720px)').matches
   useEffect(() => {
     if (!open) return
@@ -80,14 +81,24 @@ export function Sheet({ open, onClose, onBack, keep = '', title, children, foot,
     }
     document.addEventListener('keydown', key); return () => { document.removeEventListener('keydown', key); document.body.style.overflow = y; (back.current as HTMLElement | null)?.focus?.() }
   }, [open])
-  const off = still ? { opacity: 0 } : phone ? { y: '105%', opacity: 1 } : { opacity: 0, scale: 0.94, y: 14, filter: 'blur(8px)' }
-  return createPortal(<AnimatePresence>{open && <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-    <motion.div ref={box} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className="sheet glass" style={{ ['--w' as string]: width + 'px', outline: 'none' }} initial={off} animate={{ y: 0, opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={off} transition={{ type: 'spring', bounce: phone ? 0.12 : 0, duration: 0.45 }}
+  return createPortal(<AnimatePresence>{open && <Card key="c" {...{ id, box, inner, drag, phone, still, width, title, foot, onClose, onBack }}>{children}</Card>}</AnimatePresence>, document.body)
+}
+/* The card itself. It is poured out of whatever was pressed and drawn back into it, whichever way it is closed. */
+function Card({ id, box, inner, drag, phone, still, width, title, foot, onClose, onBack, children }: { id: string; box: React.RefObject<HTMLDivElement>; inner: React.RefObject<HTMLDivElement>; drag: ReturnType<typeof useDragControls>; phone: boolean; still: boolean; width: number; title: ReactNode; foot?: ReactNode; onClose: () => void; onBack?: () => void; children: ReactNode }) {
+  const { t } = useT(); const [here, gone] = usePresence(); const src = useRef(still ? undefined : pressed()), scrim = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { const b = box.current!; if (still) return; scrim.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); if (src.current) pour(b, src.current.box, true); else b.animate([{ opacity: 0, transform: phone ? 'translateY(100%)' : 'translateY(18px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' }) }, [])
+  useEffect(() => {
+    if (here) return; const b = box.current; if (!b || still) { gone?.(); return } const to = placeNow(src.current); scrim.current!.style.pointerEvents = 'none'
+    const a = to ? pour(b, to, false) : b.animate([{ opacity: 1, transform: getComputedStyle(b).transform }, { opacity: 0, transform: phone ? 'translateY(105%)' : 'translateY(14px) scale(.95)' }], { duration: 300, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' }); scrim.current!.animate([{ backgroundColor: getComputedStyle(scrim.current!).backgroundColor }, { backgroundColor: 'transparent' }], { duration: 360, fill: 'forwards' })
+    let end = false; const out = () => { if (end) return; end = true; if (to) { b.style.visibility = 'hidden'; swallow(src.current?.el) } gone?.() }; a.onfinish = out; const k = setTimeout(out, 620); return () => clearTimeout(k)
+  }, [here])
+  return <div ref={scrim} className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    <motion.div ref={box} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className="sheet glass" style={{ ['--w' as string]: width + 'px', outline: 'none' }}
       drag={phone ? 'y' : false} dragListener={false} dragControls={drag} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.04, bottom: 0.9 }} onDragEnd={(_, i) => { if (i.velocity.y > 500 || i.offset.y > 150) onClose() }}>
       <div className="grab" onPointerDown={(e) => drag.start(e)} />
       <header onPointerDown={(e) => { if (phone && !(e.target as Element).closest('button')) drag.start(e) }}><Btn icon size="small" className="goback" onClick={onBack ?? onClose} aria-label={t('Back', 'Koma baya')}><ArrowLeft /></Btn><h2 id={id}>{title}</h2><Btn icon size="small" onClick={onClose} aria-label={t('Close', 'Rufe')}><X /></Btn></header>
       <div className="body" ref={inner}>{children}</div>{foot && <footer>{foot}</footer>}
-    </motion.div></motion.div>}</AnimatePresence>, document.body)
+    </motion.div></div>
 }
 const useToasts = create<{ list: { id: number; m: string; bad?: boolean }[] }>(() => ({ list: [] })); let n = 0
 export const toast = (m: string, bad = false) => { const id = ++n; useToasts.setState((s) => ({ list: [...s.list.slice(-2), { id, m, bad }] })); setTimeout(() => useToasts.setState((s) => ({ list: s.list.filter((x) => x.id !== id) })), 3400) }
@@ -98,7 +109,7 @@ export async function say(p: Promise<boolean>, good: string) { const y = await p
 
 export function LangSwitch() {
   const { lang } = useT(); const set = useStore((s) => s.set)
-  return <div className="langs" role="group" aria-label="Language / Harshe"><button type="button" aria-pressed={lang === 'en'} onClick={() => set({ lang: 'en' })} aria-label="English">EN</button><button type="button" aria-pressed={lang === 'ha'} onClick={() => set({ lang: 'ha' })} aria-label="Hausa">HA</button></div>
+  const id = useId(); return <div className="langs" role="group" aria-label="Language / Harshe">{([['en', 'English', 'EN'], ['ha', 'Hausa', 'HA']] as const).map(([k, n, l]) => <button key={k} type="button" aria-pressed={lang === k} onClick={() => set({ lang: k })} aria-label={n}>{lang === k && <motion.i layoutId={id} className="ldrop" transition={{ type: 'spring', bounce: 0.34, duration: 0.6 }} />}<span>{l}</span></button>)}</div>
 }
 export function Mark({ size = 38, slot = 'header' }: { size?: number; slot?: 'header' | 'seal' | 'app' }) {
   const d = useDesign(); return <img src={logoSrc(d.logos[slot], d.uploads)} alt="" style={{ height: size, width: 'auto', maxWidth: size * 3, objectFit: 'contain' }} />
