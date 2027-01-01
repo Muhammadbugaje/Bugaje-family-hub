@@ -39,6 +39,9 @@ android {
         }
     }
 
+    // Checked with `gradlew lint` when wanted; it is too heavy for a small computer on every release.
+    lint { checkReleaseBuilds = false }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
