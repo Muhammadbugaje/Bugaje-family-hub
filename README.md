@@ -43,5 +43,7 @@ Everything visitors see can be changed under Settings, without code: words, pict
 `src/three/world.ts` moves from the circle to the living web, the tree, the village and the city. Its buildings and trees are made in Blender by `tools/blender/models.py`, which writes `public/models/town.mdl`:
 `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/models.py -- $PWD/public/models/town.mdl`
 
+The story page `/film` is one long scroll through 3D scenes (`src/three/film.ts`). Its stops are edited in Settings, Lists, The story in motion. The forefathers stand on a hill in `src/three/kin.ts`, and the dam is part of the village in `world.ts`. The models come from `tools/blender/models.py`. Every 3D view can fill the screen through `src/ui/Full.tsx`.
+
 ## Licences
 The Hausa voice (Murya, ADAB-TECH) is CC BY-NC-SA 4.0: non-commercial use only, with credit. Katsina photographs are CC BY-SA 4.0. The drawing of Sokoto is in the public domain. Both are credited on `/credits`.
