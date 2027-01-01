@@ -44,7 +44,17 @@ Keep a copy of the key and its password somewhere safe. Without them the app can
 
 Needs a Mac with Xcode 26, or GitHub's own Macs. To turn GitHub's on, once: open the repository on github.com, choose Add file, Create new file, name it `.github/workflows/app.yml`, paste in everything from [`ci/app.yml`](ci/app.yml), and commit. From then on every change to this folder is built, and an unsigned app and simulator pictures appear under Actions.
 
-To put it on phones you need an Apple Developer account with the identifier `ng.bugaje.family`. Add these under Settings, Secrets and variables, Actions, and the workflow also makes a signed file for App Store Connect:
+### On your own iPhone, free
+
+1. Actions, Phone app, the newest green run, Artifacts: download `iphone-unsigned` and unzip it to get `bugaje-unsigned.ipa`.
+2. Open [Sideloadly](https://sideloadly.io/) on the computer, connect the iPhone by cable, drop the `.ipa` in, enter an Apple ID and press Start.
+3. On the iPhone, trust that Apple ID under Settings, General, VPN & Device Management, and turn on Developer Mode under Settings, Privacy & Security.
+
+A free Apple ID signs for 7 days. Sideloadly signs it again by itself when it finds the phone by cable or on the same Wi-Fi, so leave it running. If the app has already stopped opening, repeat step 2 over the top of it without deleting it.
+
+### App Store and TestFlight
+
+To put it on other people's phones you need an Apple Developer account with the identifier `ng.bugaje.family`. Add these under Settings, Secrets and variables, Actions, and the workflow also makes a signed file for App Store Connect:
 
 | Secret | What it is |
 |---|---|
