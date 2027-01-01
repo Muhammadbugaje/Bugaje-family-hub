@@ -4,4 +4,4 @@ dist
 .DS_Store
 .env*
 # Names of living family members. Never commit: they live in the database.
-data
+/data

@@ -1,0 +1,52 @@
+name: bugaje
+description: The family home of Magajin Bugaje, on a phone.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ^3.10.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  supabase_flutter: ^2.10.0
+  flutter_secure_storage: ^9.2.4
+  shared_preferences: ^2.5.3
+  just_audio: ^0.9.46
+  audio_session: ^0.1.25
+  record: ^6.1.0
+  image_picker: ^1.2.0
+  cached_network_image: ^3.4.1
+  url_launcher: ^6.3.2
+  share_plus: ^10.1.4
+  path_provider: ^2.1.5
+  webview_flutter: ^4.13.0
+  http: ^1.5.0
+  image: ^4.5.0
+  file_picker: ^8.3.7
+  supabase: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/
+    - assets/img/
+  shaders:
+    - shaders/glass.frag
+  fonts:
+    - family: Onest
+      fonts: [{ asset: assets/fonts/Onest.ttf }]
+    - family: Gentium
+      fonts: [{ asset: assets/fonts/Gentium-Regular.ttf }]
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  min_sdk_android: 24
+  image_path: tool/icon.png
+  adaptive_icon_background: "#FBFAF6"
+  adaptive_icon_foreground: tool/icon-front.png

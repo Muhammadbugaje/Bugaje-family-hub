@@ -48,8 +48,12 @@ Everything visitors see can be changed under Settings, without code: words, pict
 - `src/app/Sounds.tsx` collects recordings. Scripts are exported to Word with a code for each part; a file named after its code finds its own place when uploaded. Nothing is heard by others until a super admin puts it on.
 - `src/lib/twins.ts` points out people who may be written twice. Only a super admin can join them, by hand, and it can be undone.
 
+The whole story can be given out as one script (`src/app/Script.tsx`): Word, print or WhatsApp, in Hausa, English or both. When the reader sends back one long recording, the Sounds page cuts it into chapters, shows where each one begins, and puts them into use together once they are approved.
+
 ## On a phone
 The site can be installed (`public/manifest.webmanifest`, `public/sw.js`, `src/ui/Install.tsx`). Family records and private pictures are never kept by the service worker.
+
+The app for Android and iPhone is in [`mobile`](mobile/README.md). It opens a few of the site's pages inside itself; `public/app.html` and the `.inapp` styles are for that.
 
 ## The 3D world
 `src/three/world.ts` moves from the circle to the living web, the tree, the village and the city. Its buildings and trees are made in Blender by `tools/blender/models.py`, which writes `public/models/town.mdl`:

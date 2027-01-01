@@ -5,9 +5,12 @@ import { PREVIEW, useT } from '../lib/store'
 import { Btn, Mark, Sheet } from './kit'
 interface Ask extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 const useApp = create<{ ask?: Ask; fresh?: ServiceWorker; done: boolean }>(() => ({ done: false }))
-export const isApp = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+/** The phone app opens a few pages of the site inside itself, and brings its own way around. */
+export const inPhoneApp = (() => { try { return localStorage.getItem('bugaje.inapp') === '1' } catch { return false } })()
+export const isApp = () => inPhoneApp || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 /** Runs once at the start: remembers the browser's own install question and looks for a newer version. */
 export function startApp() {
+  if (inPhoneApp) { document.documentElement.classList.add('inapp'); return }
   if (PREVIEW || self !== top) return; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); useApp.setState({ ask: e as Ask }) }); addEventListener('appinstalled', () => useApp.setState({ done: true, ask: undefined }))
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return
   const had = !!navigator.serviceWorker.controller; let went = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !went) { went = true; location.reload() } })

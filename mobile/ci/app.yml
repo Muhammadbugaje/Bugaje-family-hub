@@ -1,0 +1,49 @@
+name: Phone app
+# Builds the app for iPhone and Android on GitHub's machines. An iPhone app can only be built on a Mac with Xcode 26.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['mobile/**', '.github/workflows/app.yml']
+permissions: { contents: read }
+concurrency: { group: app, cancel-in-progress: true }
+defaults: { run: { working-directory: mobile } }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.38.10, channel: stable, cache: true }
+      - run: flutter pub get
+      - run: dart analyze lib --no-fatal-warnings
+      - run: flutter test --dart-define=DEMO=true
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.38.10, channel: stable, cache: true }
+      - run: flutter pub get
+      - name: Build for iPhone, not signed
+        run: flutter build ios --release --no-codesign
+      - name: Look at it on a simulator, with a made-up family
+        continue-on-error: true
+        run: bash tool/look.sh
+      - name: Pack
+        run: cd build/ios/iphoneos && mkdir -p Payload && cp -R Runner.app Payload/ && zip -qry "$GITHUB_WORKSPACE/mobile/bugaje-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: iphone-unsigned, path: mobile/bugaje-unsigned.ipa }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-pictures, path: mobile/build/sim, if-no-files-found: ignore }
+      - name: Sign and export, when the Apple secrets are set
+        env:
+          P12: ${{ secrets.APPLE_P12 }}
+          P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          PROFILE: ${{ secrets.APPLE_PROFILE }}
+          TEAM: ${{ secrets.APPLE_TEAM }}
+        run: if [ -n "$P12" ]; then bash tool/sign.sh; else echo "No Apple secrets yet, so nothing was signed."; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: iphone-app-store, path: mobile/build/ios/ipa/*.ipa, if-no-files-found: ignore }

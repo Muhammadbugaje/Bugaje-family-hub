@@ -1,0 +1,23 @@
+/// A family that does not exist, for looking at the app without signing in. Left out of every real build.
+library;
+
+import 'family.dart' show Rec;
+import 'store.dart';
+
+void pretend(Store s) {
+  final people = <Rec>[{'id': 'm', 'name': 'Muhammad Bugaje', 'sex': 'm', 'gen': 0, 'ord': 0, 'photo': '/img/magaji.webp'}]; var n = 0;
+  const m = ['Sani', 'Bello', 'Kabir', 'Umar', 'Idris', 'Yusuf', 'Musa', 'Sadiq', 'Nura', 'Habib'], f = ['Aisha', 'Zainab', 'Halima', 'Maryam', 'Amina', 'Rakiya', 'Hauwa', 'Safiya', 'Bilkisu', 'Fatima'];
+  void add(String id, String parent, int gen, int house) { final girl = n % 2 == 1; people.add({'id': id, 'name': (girl ? f : m)[(n ~/ 2 + gen) % 10], 'sex': girl ? 'f' : 'm', 'parent': parent, 'gen': gen, 'house': house, 'ord': n, 'born': 1930 + gen * 26 + n % 9, 'place': gen == 1 && n % 3 == 0 ? 'Katsina, Katsina' : gen == 1 && n % 3 == 1 ? 'Kaduna, Kaduna' : null, 'mother': gen == 1 ? 'w${house % 4}' : null, if (house == 1 && gen == 1) 'byname': 'Babba', if (gen == 2) 'interests': ['reading', 'football'].sublist(n % 2)}); n++; }
+  for (var h = 1; h <= 12; h++) { add('h$h', 'm', 1, h); for (var a = 0; a < 4; a++) { add('h$h-$a', 'h$h', 2, h); for (var b = 0; b < 3; b++) { add('h$h-$a-$b', 'h$h-$a', 3, h); } } }
+  final now = DateTime.now(), at = now.toIso8601String();
+  s..uid = 'demo'..name = 'Kabir'..email = 'name@example.com'..role = 'admin'..me = 'h1-0'..meOk = true..access = Access.home..members = [{'user_id': 'x1', 'name': 'Zainab', 'email': 'zainab@example.com', 'note': 'My mother is from house 4', 'role': 'pending', 'created_at': at}, {'user_id': 'x2', 'name': 'Umar', 'email': 'umar@example.com', 'role': 'member', 'person_id': 'h2-1', 'created_at': at}];
+  s.fill({'people': people, 'wives': [for (var i = 0; i < 4; i++) {'key': 'w$i', 'name': 'Hajiya ${f[i + 4]}', 'ord': i, 'kids': '', 'en': '', 'ha': ''}],
+    'studies': [{'id': 's1', 'person': 'h1-0', 'level': 'bsc', 'field': 'civil engineering', 'school': 'Ahmadu Bello University, Zaria', 'year_from': 2001, 'year_to': 2006}, {'id': 's2', 'person': 'h2-1', 'level': 'bsc', 'field': 'civil engineering', 'school': 'Ahmadu Bello University, Zaria'}], 'jobs': [{'id': 'j1', 'person': 'h2-1', 'title': 'civil-eng', 'employer': 'Katsina State', 'now': true}, {'id': 'j2', 'person': 'h1-0', 'title': 'teacher', 'now': true}],
+    'notices': [{'id': 'n1', 'en': 'The family meets in Bugaje after Eid', 'ha': 'Iyali za su hadu a Bugaje bayan Sallah', 'body_en': 'Come with the children. Food is ready from noon.', 'body_ha': 'Ku zo da yara. Abinci zai kasance daga azahar.', 'who': 'Sani', 'at': at}],
+    'gatherings': [{'id': 'g1', 'name': 'Eid in Bugaje', 'date': now.add(const Duration(days: 40)).toIso8601String().substring(0, 10), 'place': 'Bugaje', 'note': '', 'time': '12:00'}], 'rsvps': [{'gathering': 'g1', 'user_id': 'x2'}],
+    'learners': [{'user_id': 'x2', 'who': 'Umar', 'person': 'h2-1', 'xp': 420, 'streak': 6, 'best': 9, 'done': {}, 'week_xp': 120}, {'user_id': 'demo', 'who': 'Kabir', 'person': 'h1-0', 'xp': 260, 'streak': 3, 'best': 5, 'last_day': at.substring(0, 10), 'done': {'c-toro': 3, 'c-shehu': 2, '@today': 20}, 'week_xp': 90}],
+    'posts': [{'id': 'p1', 'kind': 'job', 'title': 'Two teachers needed', 'body': 'A primary school in Katsina is looking for two teachers of mathematics.', 'place': 'Katsina', 'who': 'Umar', 'by_user': 'x2', 'person': 'h2-1', 'at': at}],
+    'honours': [{'id': 'o1', 'person': 'h2-1', 'kind': 'service', 'en': 'Built the well at the market', 'ha': 'Ya gina rijiyar kasuwa', 'year': 2019, 'live': true, 'who': 'Kabir', 'at': at}], 'voices': [{'id': 'v1', 'kind': 'idea', 'body': 'Let us meet every year on the same day.', 'who': 'Umar', 'status': 'new', 'at': at}],
+    'questions': [{'id': 'q1', 'page': '12', 'en': 'Which of two spellings of this name is right?', 'ha': 'Wanne rubutu na wannan suna ne daidai?', 'more_en': 'Ask an elder of the house.', 'more_ha': 'Tambayi dattijon gidan.', 'picks': [['a', 'The first', 'Na farko'], ['b', 'The second', 'Na biyu']]}],
+    'changes': [{'id': 'c1', 'kind': 'edit', 'person': 'h3-1', 'house': 3, 'before': {'name': 'Umar'}, 'after': {'place': 'Kano, Kano'}, 'why': 'Moved last year', 'by_name': 'Umar', 'by_role': 'member', 'by_user': 'x2', 'status': 'waiting', 'at': at}], 'knows': [{'user_id': 'x2', 'person': 'h1-0', 'state': 'hello', 'who': 'Umar', 'from_person': 'h2-1', 'at': at}], 'photos': [for (final (i, x) in ['/img/dam.jpg', '/img/eid1970.jpg', '/img/gobarau.jpg', '/img/palace.jpg', '/img/kofar-uku.jpg', '/img/sokoto1890.jpg'].indexed) {'id': 'ph$i', 'path': x, 'caption': 'A picture', 'event': '', 'w': [3, 4, 3][i % 3], 'h': [4, 3, 3][i % 3], 'people': <String>[], 'at': at}]});
+}

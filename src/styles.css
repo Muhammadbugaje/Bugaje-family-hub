@@ -414,3 +414,5 @@ button:not(:disabled):not(.b):not(.step):not(.tagpin):not(.it):active,a:not(.b):
 .hand{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:0}.hand>li{display:grid;align-content:start;gap:12px;padding:18px;border-radius:24px;background:var(--fill)}.hand h3{font-size:18px}.hand li .b{justify-content:flex-start}@media(max-width:900px){.hand{grid-template-columns:minmax(0,1fr)}}
 hr.line{border:0;border-top:.5px solid var(--hair);margin:4px 0;width:100%}.set .hand{grid-template-columns:minmax(0,1fr)}
 .wivegrid .shotwait{display:block;width:100%;aspect-ratio:.92}
+/* Inside the phone app, which has its own bar and its own way back. */
+.inapp .side,.inapp .tabs,.inapp .top .cap,.inapp .inst{display:none!important}.inapp .app{display:block}.inapp .main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}.inapp .top{margin-top:0}
