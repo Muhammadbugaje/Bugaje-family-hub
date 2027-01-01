@@ -7,6 +7,7 @@ Run it with `npm install`, then `npm run dev`. Build with `npm run build`.
 ## How it fits together
 - **Website:** React and Vite. Every push to `main` is built and published by Cloudflare (`wrangler.jsonc`).
 - **Records and sign-in:** Supabase. `supabase/migrations` holds the tables and the access rules, `supabase/functions/accounts` creates accounts and new passwords.
+- **Family photographs:** private. They are in the `family` bucket and open only through links that last six hours, for approved members. Each has a small copy for lists.
 - **Photos and recordings:** all go through `src/lib/media.ts`, the one file to change when moving to Cloudinary.
 
 ## Privacy
@@ -17,12 +18,13 @@ This repository is public. Names of grandchildren and younger are never in it: t
 |---|---|---|---|---|
 | Visitor or waiting | no | no | no | no |
 | Family member | yes | yes | no | no |
+| Confirmed as a person in the tree | yes | yes | saves their own page directly | no |
 | House lead | yes | yes | own house, not their own suggestions | no |
 | Super admin | yes | yes | all | yes |
 
 ## Pages
 Public: `/`, `/story`, `/story/:chapter`, `/history`, `/map`, `/town`, `/houses`, `/photos`, `/book`, `/privacy`, `/credits`, `/sign-in`, `/join`, `/forgot`, `/waiting`.
-Family, under `/home`: people, houses, tree, related, map, story, learn, photos, gatherings, questions, data, members, account, settings.
+Family, under `/home`: people (find, filters, statistics), fill, houses, tree, related, meet, work, map, story, learn, photos, gatherings, questions, data, members, account, settings.
 
 ## Changing the site
 Everything visitors see can be changed under Settings, without code: words, pictures, chapters, lists, wives, layout, colours, logo and numbers. The change is a draft until Publish is pressed, and older versions can be brought back.
@@ -30,6 +32,16 @@ Everything visitors see can be changed under Settings, without code: words, pict
 - `vite.config.ts` collects every piece of wording from the source at build time, for the Words tab.
 - `src/three` draws the 3D tree, village and houses.
 - Pictures uploaded in Settings go to the public `site` bucket in Supabase, where only a super admin can add or remove them.
+
+## How names, ages and matches work
+- `src/lib/family.ts` builds full names. A son's children take his first name, a daughter's children take her husband's. A last name that is typed in always wins. It also passes a parent's town down to children who have none.
+- `src/content/catalog.ts` holds the ready-made choices: courses, work, ranks, qualifications, interests, schools and towns. Add a line there to add a choice.
+- `src/lib/match.ts` picks relatives for Get to know: same town, school, course, work, interests, age and closeness in the tree. People under eighteen are never shown there or under Work.
+- `src/lib/course.ts` writes the lessons from the live records and the story. Super admins add their own questions, or switch a unit off, from Learn.
+
+## The 3D world
+`src/three/world.ts` moves from the circle to the living web, the tree, the village and the city. Its buildings and trees are made in Blender by `tools/blender/models.py`, which writes `public/models/town.mdl`:
+`/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/models.py -- $PWD/public/models/town.mdl`
 
 ## Licences
 The Hausa voice (Murya, ADAB-TECH) is CC BY-NC-SA 4.0: non-commercial use only, with credit. Katsina photographs are CC BY-SA 4.0. The drawing of Sokoto is in the public domain. Both are credited on `/credits`.

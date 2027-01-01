@@ -1,9 +1,10 @@
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react'
 import { Check, TriangleAlert, X } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ImgHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useDesign, usePic, useStore, useT } from '../lib/store'
+import { useShot } from '../lib/media'
 import { initials, type Person } from '../lib/family'
 
 export function useStill() { const r = useReducedMotion(); const m = useDesign().motion; return !!r || m === 'still' }
@@ -48,8 +49,17 @@ export const Field = ({ label, children }: { label: string; children: ReactNode 
 
 const TINT = ['#27407f', '#0f6b45', '#9c4a20', '#6a3a78', '#0c6079', '#8a6414', '#7c2f49', '#3a5630']
 export function Avatar({ p, size = 44 }: { p: Pick<Person, 'name' | 'photo' | 'house'>; size?: number }) {
-  const pic = usePic(); return <span className="av" aria-hidden style={{ width: size, height: size, fontSize: size * 0.37, background: TINT[(p.house ?? 0) % TINT.length] }}>{p.photo ? <img src={pic(p.photo)} alt="" loading="lazy" style={{ objectPosition: '50% 12%' }} /> : initials(p.name)}</span>
+  const pic = usePic(); const src = useShot(p.photo, size <= 120); return <span className="av" aria-hidden style={{ width: size, height: size, fontSize: size * 0.37, background: TINT[(p.house ?? 0) % TINT.length] }}>{src ? <img src={pic(src)} alt="" loading="lazy" style={{ objectPosition: '50% 12%' }} /> : initials(p.name)}</span>
 }
+
+/** Type anything, with ready-made answers offered as you go. */
+export function Combo({ value, onChange, options, placeholder, label }: { value: string; onChange: (v: string) => void; options: readonly (string | { en: string; ha: string })[]; placeholder?: string; label?: string }) {
+  const id = useId(); const ha = useStore((s) => s.lang) === 'ha'; return <><input className="in" list={id} value={value} placeholder={placeholder} aria-label={label} autoComplete="off" onChange={(e) => onChange(e.target.value)} /><datalist id={id}>{options.map((o) => { const v = typeof o === 'string' ? o : ha ? o.ha : o.en; return <option key={typeof o === 'string' ? o : o.en} value={v} /> })}</datalist></>
+}
+/** Several answers at once, as buttons that stay pressed. */
+export function Chips<T extends string>({ value, onChange, items, label }: { value: T[]; onChange: (v: T[]) => void; items: [T, string][]; label: string }) { return <div className="chips" role="group" aria-label={label}>{items.map(([v, l]) => <button key={v} type="button" aria-pressed={value.includes(v)} onClick={() => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v])}>{l}</button>)}</div> }
+/** A family photograph, wherever it is kept. */
+export function Shot({ src, tiny, alt = '', ...p }: { src: string; tiny?: boolean; alt?: string } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'>) { const u = useShot(src, tiny), pic = usePic(); return u ? <img src={pic(u)} alt={alt} loading="lazy" {...p} /> : <span className="shotwait" aria-hidden /> }
 
 /* One modal for everything: centred on a computer, a bottom sheet you can flick away on a phone. */
 export function Sheet({ open, onClose, title, children, foot, width = 560 }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; foot?: ReactNode; width?: number }) {

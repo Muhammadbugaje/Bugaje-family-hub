@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import { short } from '../lib/family'
 /* The arch of the family's own logo. Point at a door and it opens. */
 const ARCH = 'M8 152V70C8 36 28 14 60 4c32 10 52 32 52 66v82Z', IN = 'M22 152V73c0-26 14-43 38-52 24 9 38 26 38 52v79Z'
 const TRI = [[15, 140], [15, 122], [15, 104], [15, 86], [18, 68], [25, 51], [36, 37], [50, 26]]
@@ -16,5 +15,5 @@ export function Door({ n, name, years, inside, gone, open, onClick }: { n: numbe
         <path d="M60 18v136" stroke="#2c160a" strokeWidth="1.2" className="no" /></g>
       <path d={IN} fill="none" stroke="#c18a2c" strokeWidth="1.6" />
       <g className="no"><circle cx="60" cy="76" r="14.5" fill={col} stroke="#e3b155" strokeWidth="1.8" /><text x="60" y="81.4" textAnchor="middle" fontSize="15" fontWeight="700" fill="#fff">{n}</text></g>
-    </svg></span><span><b>{short(name)}</b>{years && <small className="sm num" style={{ display: 'block' }}>{years}{gone ? '' : ''}</small>}</span></button>
+    </svg></span><span><b>{name}</b>{years && <small className="sm num" style={{ display: 'block' }}>{years}{gone ? '' : ''}</small>}</span></button>
 }
