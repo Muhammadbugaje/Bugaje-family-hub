@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import atlas from '../content/map.json'
 import type { Stop } from '../content/lists'
+import { nowDesign } from '../lib/store'
 import { C3, heaven, models, paint, rng } from './world'
 /* The story as one long walk. Every stop is a small place standing beside the same road, one after another, and the page's scroll
    carries the eye from the cover of the book, through the door in its first page, and on past all of them.
@@ -54,10 +55,11 @@ function setOf(kind: string, seed: number, phone: boolean): Set3 {
 
 /* ---- The book: its cover swings open, and there is a door in the first page. ---- */
 function bookScene(g: THREE.Group, { geo, mat, free }: Tools) {
-  const K = 0.66, all = new THREE.Group(); all.scale.setScalar(K); all.position.y = 5 * K + 0.12; g.add(all); const lay = new THREE.Group(); lay.rotation.x = PI / 2; all.add(lay); lay.add(new THREE.Mesh(geo.book, mat))
-  const hinge = new THREE.Group(); hinge.position.set(-3.7, 0, 0.98); all.add(hinge); const cov = new THREE.Group(); cov.rotation.x = PI / 2; hinge.add(cov); cov.add(new THREE.Mesh(geo.cover, mat))
-  const word = (text: string[], size: number, w: number, h: number, ink: string) => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round((1024 * h) / w); const x = c.getContext('2d')!; x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; text.forEach((q, i) => { x.font = `700 ${size}px Onest,system-ui,sans-serif`; x.fillText(q, 512, c.height / 2 + (i - (text.length - 1) / 2) * size * 1.18) }); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const m = new THREE.MeshBasicMaterial({ map: tx, transparent: true }), q = new THREE.PlaneGeometry(w, h); free(tx); free(m); free(q); return new THREE.Mesh(q, m) }
-  const title = word(['Magajin', 'Bugaje'], 190, 5.4, 2.4, '#e9bd62'); title.position.set(3.7, 3.25, 0.2); hinge.add(title)
+  const K = 0.66, all = new THREE.Group(); all.scale.set(K * 0.937, K, K); all.position.y = 5 * K + 0.12; g.add(all); const lay = new THREE.Group(); lay.rotation.x = PI / 2; all.add(lay); lay.add(new THREE.Mesh(geo.book, mat))
+  const hinge = new THREE.Group(); hinge.position.set(-3.7, 0, 0.98); all.add(hinge); 
+  /* The real cover of the family's book, on a board of its own colour, with pale endpaper inside. */
+  const B = new THREE.BoxGeometry(7.4, 10, 0.12), bm = new THREE.MeshStandardMaterial({ color: '#1b1d3a', roughness: 0.7 }), face = new THREE.PlaneGeometry(7.38, 9.98), art = new THREE.TextureLoader().load(nowDesign().pics['/img/book-cover.jpg'] || '/img/book-cover.jpg'); art.colorSpace = THREE.SRGBColorSpace; art.anisotropy = 8; const am = new THREE.MeshBasicMaterial({ map: art, color: '#e4e2ec' }), em = new THREE.MeshStandardMaterial({ color: '#efe3c8', roughness: 1 }); for (const q of [B, bm, face, art, am, em]) free(q)
+  const board = new THREE.Mesh(B, bm), front = new THREE.Mesh(face, am), back = new THREE.Mesh(face, em); board.position.set(3.7, 0, 0.06); front.position.set(3.7, 0, 0.125); back.position.set(3.7, 0, -0.005); back.rotation.y = PI; hinge.add(board, front, back)
   const D = 0.82, door = new THREE.Group(); door.scale.setScalar(D); door.position.set(0.1, -4.5, 1.0); all.add(door); door.add(new THREE.Mesh(geo.doorway, mat))
   const glow = new THREE.ShaderMaterial({ uniforms: { k: { value: 0 }, t: { value: 0 } }, transparent: true, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float k,t; varying vec2 v; void main(){ vec2 p=(v-vec2(.5,.36))*vec2(1.,1.5); float r=length(p); float a=atan(p.y,p.x); float ray=.5+.5*sin(a*14.+t*.7)*sin(a*9.-t*.5); vec3 c=mix(vec3(1.,.96,.82),vec3(1.,.66,.28),smoothstep(0.,.75,r)); c+=ray*.16*(1.-r); gl_FragColor=vec4(c*mix(.25,1.12,k),1.); }' }), gp = new THREE.PlaneGeometry(2.9, 3.6); free(glow); free(gp); const light = new THREE.Mesh(gp, glow); light.position.set(0, 1.8, 0.05); door.add(light)
   const leaf = [-1, 1].map((l) => { const h = new THREE.Group(); h.position.set(l * 1.43, 0.02, 0.12); h.scale.x = -l; h.add(new THREE.Mesh(geo.leaf, mat)); door.add(h); return h })

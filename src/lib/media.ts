@@ -24,6 +24,11 @@ export const outside = (src: string, tiny?: boolean) => src.replace(CLOUD, `$1f_
 export function useShot(src: string | undefined, tiny = false): string | undefined { const mine = !!src?.startsWith('family:'), p = mine ? inside(src!, tiny) : ''; const got = useShots((s) => (mine ? s.got[p] : undefined)); useEffect(() => { if (mine) ask(p) }, [mine, p]); return mine ? got : src && outside(src, tiny) }
 /** For drawings that are not made of page elements, such as the tree. */
 export async function shotUrls(list: string[]) { const need = list.map((x) => inside(x, true)); need.forEach(ask); const t0 = Date.now(); while (Date.now() - t0 < 8000 && need.some((p) => !useShots.getState().got[p])) await new Promise((r) => setTimeout(r, 120)); const g = useShots.getState().got; return list.map((_, i) => g[need[i]]) }
+/** Swaps every private address inside a drawing or a page for one that opens now. Returns null while some are still on their way. */
+export function useOpened(html: string): string { const list = [...new Set([...html.matchAll(/"(family:[^"]+)"/g)].map((m) => m[1]))]; const got = useShots((s) => s.got); useEffect(() => { list.forEach((x) => ask(inside(x))) }, [list.join('|')]); return opened(html, got) }
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+const opened = (html: string, got: Record<string, string>) => html.replace(/"(family:[^"]+)"/g, (_, x: string) => `"${got[inside(x)]?.replace(/&/g, '&amp;') ?? BLANK}"`)
+export async function openAll(html: string) { const list = [...new Set([...html.matchAll(/"(family:[^"]+)"/g)].map((m) => inside(m[1])))]; list.forEach(ask); const t0 = Date.now(); while (Date.now() - t0 < 20000 && list.some((p) => !useShots.getState().got[p])) await new Promise((r) => setTimeout(r, 120)); return opened(html, useShots.getState().got) }
 /* Everything is saved as WebP, which is about a third smaller at the same quality. A browser that cannot make WebP sends JPEG instead. */
 const blobOf = (c: HTMLCanvasElement, q: number) => new Promise<Blob>((ok, no) => c.toBlob((x) => (x ? (x.type === 'image/webp' ? ok(x) : c.toBlob((y) => (y ? ok(y) : no(new Error('image'))), 'image/jpeg', q)) : no(new Error('image'))), 'image/webp', q))
 export interface Kept { path: string; w: number; h: number; house?: number }

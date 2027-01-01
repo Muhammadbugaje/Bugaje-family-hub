@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { useMemo } from 'react'
-import { fullName, groupBy, indexPeople, MAGAJI, withNames, type Job, type Marriage, type Person, type Study, type Wife } from './family'
+import { fullName, grown, groupBy, indexPeople, MAGAJI, withNames, type Job, type Marriage, type Person, type Study, type Wife } from './family'
 import { forgetShots } from './media'
 import { LISTS, type Lists } from '../content/lists'
 import { db } from './supabase'
@@ -49,9 +49,11 @@ export type Role = 'member' | 'lead' | 'admin'
 export type Access = 'loading' | 'out' | 'pending' | 'in' | 'offline'
 export interface Change { id: string; person?: string; house?: number; kind: 'edit' | 'add' | 'remove'; before?: Partial<Person>; after: Partial<Person>; why: string; by_user: string; by_name: string; by_role: Role; at: string; status: 'waiting' | 'approved' | 'declined' }
 export interface LogRow { id: number; at: string; who: string; role: Role; en: string; ha: string }
-export interface Gathering { id: string; name: string; date: string; place: string; note: string; time?: string; link?: string; coming: string[] }
+export interface Gathering { id: string; name: string; date: string; place: string; note: string; time?: string; link?: string; created_by?: string; coming: string[] }
 export interface Question { id: string; page: string; en: string; ha: string; more_en: string; more_ha: string; picks: [string, string, string][]; answer?: string; answer_by?: string }
-export interface Member { user_id: string; email: string; name: string; note: string; role: Role | 'pending'; house?: number; person_id?: string; person_ok?: boolean; created_at: string }
+export interface Member { user_id: string; email: string; name: string; note: string; role: Role | 'pending'; house?: number; person_id?: string; person_ok?: boolean; may?: May[]; created_at: string }
+/** What the super admin can hand to one account, one at a time. Nobody has any of them to begin with. */
+export type May = 'photos' | 'tag' | 'board' | 'gather' | 'answer'
 export interface Shot { id: string; path: string; caption: string; event: string; year?: number; w?: number; h?: number; people: string[]; ord: number; by_user?: string; at: string; /** Who stands where, in hundredths of the picture's width and height. */ pins?: Pin[]; /** The picture before it was cropped or turned. */ orig?: string; house?: number; front?: boolean }
 export interface Pin { x: number; y: number; p?: string; n?: string }
 export interface Know { user_id: string; person: string; state: 'known' | 'hello' | 'later'; who: string; from_person?: string; at: string }
@@ -70,7 +72,11 @@ export interface Honour { id: string; person: string; kind: 'education' | 'servi
 export interface Voice { id: string; kind: 'idea' | 'mistake' | 'photo' | 'memory' | 'outside'; body: string; about?: string; who: string; contact?: string; status: 'new' | 'seen' | 'done'; answer?: string; by_user?: string; at: string }
 export interface Front { photo: string; src: string; w?: number; h?: number; en: string; ha: string; ord: number }
 export interface FamilyLink { person?: string; house?: number; who: string }
-export interface Rows { marriages: Marriage; studies: Study; jobs: Job; photos: Shot; posts: Post; lessons: Lesson; requests: Ask; tournaments: Tournament; cert_designs: CertDesign; certificates: Certificate; notices: Notice; honours: Honour; voices: Voice; gatherings: Gathering }
+/** A recording: a name said aloud, or a chapter of the story read by a real person. */
+export interface Sound { id: string; kind: 'name' | 'story' | 'other'; lang: Lang; person?: string; chapter?: string; title?: string; speaker: string; path: string; pub?: string; secs?: number; live: boolean; by_user?: string; who: string; at: string }
+export interface Reading { chapter: string; lang: Lang; speaker: string; url: string; secs?: number }
+export interface Merge { id: string; keep: string; gone: string; keep_name: string; gone_name: string; undone: boolean; at: string }
+export interface Rows { sounds: Sound; marriages: Marriage; studies: Study; jobs: Job; photos: Shot; posts: Post; lessons: Lesson; requests: Ask; tournaments: Tournament; cert_designs: CertDesign; certificates: Certificate; notices: Notice; honours: Honour; voices: Voice; gatherings: Gathering }
 export type RowName = keyof Rows
 export interface PublicFamily { children: number; grandchildren: number; great: number; later?: number; houses: { n: number; sex?: 'm' | 'f' | null; name: string | null; surname?: string | null; born: number | null; died: number | null; shape: number[] }[] }
 
@@ -88,8 +94,8 @@ interface State {
   lang: Lang; design: Design; draft: Design; pub?: PublicFamily; voice: { en: string; ha: string }; rate: number; useOwn: boolean; learned: Record<string, number>; heard?: { ch: number; para: number }; themeOwn?: 'light' | 'dark'; /** The visitor has agreed to load Google's map. */ maps?: boolean; /** How this person last looked at the tree and the houses. */ view3?: boolean; house3?: boolean
   access: Access; uid?: string; email?: string; name?: string; role: Role | null; me?: string; house?: number; acting?: { id: string; why: string; until: number }; ready: boolean
   people: Person[]; wives: Wife[]; questions: Question[]; changes: Change[]; log: LogRow[]; gatherings: Gathering[]; versions: { id: number; at: string; design: Design }[]; members: Member[];
-  marriages: Marriage[]; studies: Study[]; jobs: Job[]; photos: Shot[]; knows: Know[]; posts: Post[]; lessons: Lesson[]; learners: Learner[]; links: FamilyLink[]; /** The admin has joined this account to `me`. */ meOk?: boolean
-  requests: Ask[]; stores: Store[]; tournaments: Tournament[]; scores: Score[]; cert_designs: CertDesign[]; certificates: Certificate[]; notices: Notice[]; honours: Honour[]; voices: Voice[]; front: Front[]
+  marriages: Marriage[]; studies: Study[]; jobs: Job[]; photos: Shot[]; knows: Know[]; posts: Post[]; lessons: Lesson[]; learners: Learner[]; links: FamilyLink[]; /** The admin has joined this account to `me`. */ meOk?: boolean; may: May[]
+  requests: Ask[]; stores: Store[]; tournaments: Tournament[]; scores: Score[]; cert_designs: CertDesign[]; certificates: Certificate[]; notices: Notice[]; honours: Honour[]; voices: Voice[]; sounds: Sound[]; apart: { a: string; b: string }[]; merges: Merge[]; front: Front[]; readings: Reading[]
   /** Searches this person made and kept on this device. */ finds: { name: string; q: string }[]; undo?: { before: Person[]; added: string[] }
   set: (p: Partial<State>) => void; loadPublic: () => Promise<void>; enter: () => Promise<void>; loadFamily: () => Promise<void>; signOut: () => Promise<void>
   note: (en: string, ha: string) => void; editDraft: (p: Partial<Design>) => void; publish: () => Promise<boolean>; restore: (id: number) => Promise<boolean>
@@ -101,14 +107,14 @@ interface State {
   addGathering: (g: Omit<Gathering, 'id' | 'coming'>) => Promise<boolean>; dropGathering: (id: string) => Promise<boolean>; coming: (id: string, yes: boolean) => Promise<boolean>
 }
 export const ROLE_NAME: Record<Role, [string, string]> = { member: ['Family member', 'Ɗan gida'], lead: ['House lead', 'Shugaban gida'], admin: ['Super admin', 'Babban mai kula'] }
-const EMPTY = { uid: undefined, email: undefined, name: undefined, role: null, me: undefined, house: undefined, acting: undefined, ready: false, people: [], wives: [], questions: [], changes: [], log: [], gatherings: [], versions: [], members: [], undo: undefined, marriages: [], studies: [], jobs: [], photos: [], knows: [], posts: [], lessons: [], learners: [], links: [], meOk: undefined, requests: [], stores: [], tournaments: [], scores: [], cert_designs: [], certificates: [], notices: [], honours: [], voices: [] }
+const EMPTY = { uid: undefined, email: undefined, name: undefined, role: null, me: undefined, house: undefined, acting: undefined, ready: false, people: [], wives: [], questions: [], changes: [], log: [], gatherings: [], versions: [], members: [], undo: undefined, marriages: [], studies: [], jobs: [], photos: [], knows: [], posts: [], lessons: [], learners: [], links: [], meOk: undefined, may: [], requests: [], stores: [], tournaments: [], scores: [], cert_designs: [], certificates: [], notices: [], honours: [], voices: [], sounds: [], apart: [], merges: [] }
 const done = (r: { error: unknown }) => { if (r.error) console.warn(r.error); return !r.error }
 
 export const useStore = create<State>()(persist((set, get) => ({
-  lang: 'en', design: DEFAULT, draft: DEFAULT, voice: { en: 'alan', ha: 'garba' }, rate: 1, useOwn: true, learned: {}, finds: [], front: [], access: 'loading', ...EMPTY,
+  lang: 'en', design: DEFAULT, draft: DEFAULT, voice: { en: 'alan', ha: 'garba' }, rate: 1, useOwn: true, learned: {}, finds: [], front: [], readings: [], access: 'loading', ...EMPTY,
   set: (p) => set(p),
   loadPublic: async () => {
-    const [d, f, w] = await Promise.all([db.from('site_design').select('design').eq('id', 1).maybeSingle(), db.rpc('public_family'), db.from('front_photos').select('*').order('ord')]); if (w.data) set({ front: w.data.map((x) => clean<Front>(x)) })
+    const [d, f, w, v] = await Promise.all([db.from('site_design').select('design').eq('id', 1).maybeSingle(), db.rpc('public_family'), db.from('front_photos').select('*').order('ord'), db.rpc('public_voices')]); if (v.data) set({ readings: (v.data as Row[]).map((x) => clean<Reading>(x)) }); if (w.data) set({ front: w.data.map((x) => clean<Front>(x)) })
     if (d.data) { const s = get(), design = whole(d.data.design as Design); const clean = JSON.stringify(s.draft) === JSON.stringify(s.design); set({ design, ...(clean ? { draft: design } : {}) }) }
     if (f.data) set({ pub: f.data as PublicFamily })
   },
@@ -119,15 +125,15 @@ export const useStore = create<State>()(persist((set, get) => ({
     if (error) { set({ access: 'offline' }); return }
     if (!m) { await db.auth.signOut(); set({ ...EMPTY, access: 'out' }); return }
     const pending = m.role === 'pending'
-    set({ uid: u.id, email: u.email, name: m.name, me: m.person_id ?? undefined, meOk: !!m.person_ok, house: m.house ?? undefined, role: pending ? null : m.role, access: pending ? 'pending' : 'in' })
+    set({ uid: u.id, email: u.email, name: m.name, me: m.person_id ?? undefined, meOk: !!m.person_ok, may: m.may ?? [], house: m.house ?? undefined, role: pending ? null : m.role, access: pending ? 'pending' : 'in' })
     if (!pending) await get().loadFamily()
   },
   loadFamily: async () => {
     try {
       const admin = get().role === 'admin'; const nothing = Promise.resolve([] as Row[])
-      const [marriages, studies, jobs, photos, knows, posts, lessons, learners, links, people, wives, questions, changes, g, r, log, versions, members, requests, stores, tournaments, scores, cert_designs, certificates, notices, honours, voices, contacts] = await Promise.all([all('marriages', 'ord'), all('studies', 'year_from'), all('jobs', 'year_from'), all('photos', 'ord'), all('knows', 'at'), all('posts', 'at'), all('lessons', 'ord'), all('learners', 'xp'), db.rpc('family_accounts').then((x) => (x.data ?? []) as Row[]), all('people', 'id'), all('wives', 'ord'), all('questions', 'ord'), all('changes', 'at'), all('gatherings', 'date'), all('rsvps', 'gathering'), admin ? db.from('activity').select('*').order('at', { ascending: false }).limit(200).then((x) => (x.data ?? []) as Row[]) : nothing, admin ? db.from('site_versions').select('*').order('at', { ascending: false }).limit(20).then((x) => (x.data ?? []) as Row[]) : nothing, admin ? all('members', 'created_at') : nothing, all('requests', 'at'), all('house_stores', 'house'), all('tournaments', 'starts'), all('scores', 'points'), all('cert_designs', 'at'), all('certificates', 'at'), all('notices', 'at'), all('honours', 'at'), all('voices', 'at'), all('contacts', 'person')]); const touch = new Map(contacts.map((c) => [c.person as string, { phone: (c.phone as string) ?? undefined, email: (c.email as string) ?? undefined, share: c.share as boolean }]))
+      const [marriages, studies, jobs, photos, knows, posts, lessons, learners, links, people, wives, questions, changes, g, r, log, versions, members, requests, stores, tournaments, scores, cert_designs, certificates, notices, honours, voices, sounds, apart, merges, contacts] = await Promise.all([all('marriages', 'ord'), all('studies', 'year_from'), all('jobs', 'year_from'), all('photos', 'ord'), all('knows', 'at'), all('posts', 'at'), all('lessons', 'ord'), all('learners', 'xp'), db.rpc('family_accounts').then((x) => (x.data ?? []) as Row[]), all('people', 'id'), all('wives', 'ord'), all('questions', 'ord'), all('changes', 'at'), all('gatherings', 'date'), all('rsvps', 'gathering'), admin ? db.from('activity').select('*').order('at', { ascending: false }).limit(200).then((x) => (x.data ?? []) as Row[]) : nothing, admin ? db.from('site_versions').select('*').order('at', { ascending: false }).limit(20).then((x) => (x.data ?? []) as Row[]) : nothing, admin ? all('members', 'created_at') : nothing, all('requests', 'at'), all('house_stores', 'house'), all('tournaments', 'starts'), all('scores', 'points'), all('cert_designs', 'at'), all('certificates', 'at'), all('notices', 'at'), all('honours', 'at'), all('voices', 'at'), all('sounds', 'at'), admin ? all('not_same', 'at') : nothing, admin ? all('merges', 'at') : nothing, all('contacts', 'person')]); const touch = new Map(contacts.map((c) => [c.person as string, { phone: (c.phone as string) ?? undefined, email: (c.email as string) ?? undefined, share: c.share as boolean }]))
       const tidy = <T,>(l: Row[]) => l.map((x) => clean<T>(x))
-      set({ marriages: tidy(marriages), studies: tidy(studies), jobs: tidy(jobs), photos: tidy(photos), knows: tidy(knows), posts: tidy<Post>(posts).reverse(), lessons: tidy(lessons), learners: tidy<Learner>(learners).reverse(), links: tidy(links), people: people.map((x) => ({ ...toPerson(x), ...touch.get(x.id as string) })), requests: tidy<Ask>(requests).reverse(), stores: tidy(stores), tournaments: tidy<Tournament>(tournaments).reverse(), scores: tidy(scores), cert_designs: tidy(cert_designs), certificates: tidy<Certificate>(certificates).reverse(), notices: tidy<Notice>(notices).reverse(), honours: tidy<Honour>(honours).reverse(), voices: tidy<Voice>(voices).reverse(), wives: tidy<Wife>(wives), questions: questions.map((x) => clean<Question>(x)), changes: changes.map((x) => clean<Change>(x)).reverse(), gatherings: g.map((x) => ({ ...(x as unknown as Gathering), coming: r.filter((y) => y.gathering === x.id).map((y) => y.user_id as string) })), log: log as unknown as LogRow[], versions: versions as unknown as State['versions'], members: members.map((x) => clean<Member>(x)), ready: true })
+      set({ marriages: tidy(marriages), studies: tidy(studies), jobs: tidy(jobs), photos: tidy(photos), knows: tidy(knows), posts: tidy<Post>(posts).reverse(), lessons: tidy(lessons), learners: tidy<Learner>(learners).reverse(), links: tidy(links), people: people.map((x) => ({ ...toPerson(x), ...touch.get(x.id as string) })), requests: tidy<Ask>(requests).reverse(), stores: tidy(stores), tournaments: tidy<Tournament>(tournaments).reverse(), scores: tidy(scores), cert_designs: tidy(cert_designs), certificates: tidy<Certificate>(certificates).reverse(), notices: tidy<Notice>(notices).reverse(), honours: tidy<Honour>(honours).reverse(), voices: tidy<Voice>(voices).reverse(), sounds: tidy<Sound>(sounds).reverse(), apart: tidy(apart), merges: tidy<Merge>(merges).reverse(), wives: tidy<Wife>(wives), questions: questions.map((x) => clean<Question>(x)), changes: changes.map((x) => clean<Change>(x)).reverse(), gatherings: g.map((x) => ({ ...(x as unknown as Gathering), coming: r.filter((y) => y.gathering === x.id).map((y) => y.user_id as string) })), log: log as unknown as LogRow[], versions: versions as unknown as State['versions'], members: members.map((x) => clean<Member>(x)), ready: true })
     } catch (e) { console.warn(e); if (!get().ready) set({ access: 'offline' }) }
   },
   signOut: async () => { await db.auth.signOut({ scope: 'local' }); forgetShots(); set({ ...EMPTY, access: 'out' }) },
@@ -186,7 +192,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   putRow: async (t, row) => {
     if (get().acting) return false; const v: Row = Object.fromEntries(Object.entries(row).map(([k, x]) => [k, x ?? null])); const id = v.id as string | undefined; delete v.id
     const { data, error } = await (id ? db.from(t).update(v).eq('id', id) : db.from(t).insert(v)).select('*').maybeSingle(); if (error || !data) { console.warn(error); return false }
-    const l = get()[t] as { id: string }[], x = clean<{ id: string }>(data); set({ [t]: id ? l.map((y) => (y.id === id ? x : y)) : ['posts', 'requests', 'tournaments', 'certificates', 'notices', 'honours', 'voices'].includes(t) ? [x, ...l] : [...l, x] } as never); return x.id
+    const l = get()[t] as { id: string }[], x = clean<{ id: string }>(data); set({ [t]: id ? l.map((y) => (y.id === id ? x : y)) : ['posts', 'requests', 'tournaments', 'certificates', 'notices', 'honours', 'voices', 'sounds'].includes(t) ? [x, ...l] : [...l, x] } as never); return x.id
   },
   dropRow: async (t, id) => { if (get().acting) return false; const { data, error } = await db.from(t).delete().eq('id', id).select('id'); if (error || !data.length) return false; set({ [t]: (get()[t] as { id: string }[]).filter((x) => x.id !== id) } as never); return true },
   know: async (person, state) => { const s = get(); if (s.acting) return false; const y = done(state ? await db.from('knows').upsert({ user_id: s.uid, person, state }) : await db.from('knows').delete().eq('person', person).eq('user_id', s.uid!)); if (y) { const rest = get().knows.filter((k) => !(k.person === person && k.user_id === s.uid)); set({ knows: state ? [...rest, { user_id: s.uid!, person, state, who: s.name ?? '', at: new Date().toISOString() }] : rest }) } return y },
@@ -231,6 +237,7 @@ export function useCan() {
   const role = useStore((s) => s.role), acting = useStore((s) => s.acting)
   const house = useStore((s) => s.house), me = useStore((s) => (s.meOk ? s.me : undefined))
   /** The same rule the database keeps: super admin, that house's lead, the person, or their parent. */
-  const edit = (p: Person) => !acting && !!role && (role === 'admin' || (role === 'lead' && p.house === house) || (!!me && p.gen > 0 && (p.id === me || p.parent === me)))
-  return { role, acting, edit, me, write: !!role && !acting, approve: !acting && (role === 'lead' || role === 'admin'), admin: !acting && role === 'admin' }
+  const edit = (p: Person) => !acting && !!role && (role === 'admin' || (role === 'lead' && p.house === house) || (!!me && p.gen > 0 && (p.id === me || (p.parent === me && !grown(p)))))
+  const mine = useStore((s) => s.may); const may = (w: May) => !acting && !!role && (role === 'admin' || mine.includes(w))
+  return { role, acting, edit, may, me, write: !!role && !acting, approve: !acting && (role === 'lead' || role === 'admin'), admin: !acting && role === 'admin' }
 }

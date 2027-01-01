@@ -80,39 +80,55 @@ export const lineOf = (ix: Index, id: string): Person[] => {
   return out
 }
 export const descendants = (ix: Index, id: string): number => (ix.kids.get(id) ?? []).reduce((n, c) => n + 1 + descendants(ix, c.id), 0)
+/** How a person is written wherever the family is asked about them: the whole name, and after it what people call them. */
+export const known = (p: Person) => (p.byname && !plain(p.name).toLowerCase().includes(p.byname.toLowerCase()) ? `${short(p.name)} (${p.byname})` : short(p.name))
+/** The whole name with the parent’s name taken out of it, for when the parent is the question. */
+export const gapped = (p: Person, up?: Person) => { const f = firstName(up?.given ?? up?.name ?? ''), n = short(p.name), i = f ? n.indexOf(` ${f}`) : -1; return i < 0 ? n : `${n.slice(0, i)} _____${n.slice(i + 1 + f.length)}` }
 /** Without any title, for sorting and matching. */
 export const plain = (n: string) => n.replace(TITLE, '')
 /** For smaller places. Alhaji and Hajiya always stay, out of respect; other titles go. */
 export const short = (n: string) => { const h = n.match(/^(Alhaji|Hajiya) /)?.[0] ?? ''; return h + plain(n.slice(h.length)) }
 export const initials = (n: string) => plain(n).replace(/\(.*\)/, '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w.replace(/^['’]/, '')[0]?.toUpperCase()).join('')
 
-/** How b is related to a, both descending from one person. Plain words, no guessing about sides. */
-export function relation(ix: Index, a: string, b: string): { en: string; ha: string; common?: Person; la: Person[]; lb: Person[] } | null {
-  if (a === b) return { en: 'This is the same person', ha: 'Mutum ɗaya ne', la: [], lb: [] }
+/** Who is asking: "your", "Aisha’s", or "their" when the name was already said. `m`/`f` only changes the Hausa endings. */
+export interface Whose { en: string; /** The second time, in the same sentence. */ en2: string; ha: (w: string, fem?: boolean) => string }
+export const YOU = (sex?: Sex): Whose => ({ en: 'your', en2: 'your', ha: (w, fem) => w + (fem ? 'r' : 'n') + (sex === 'f' ? 'ki' : 'ka') })
+export const OF = (p: Person): Whose => ({ en: `${p.name}’s`, en2: p.sex === 'f' ? 'her' : p.sex === 'm' ? 'his' : 'their', ha: (w, fem) => `${w}${fem ? 'r' : 'n'} ${p.name}` })
+export const THEIR = (p: Person): Whose => { const e = p.sex === 'f' ? 'her' : p.sex === 'm' ? 'his' : 'their'; return { en: e, en2: e, ha: (w, fem) => w + (fem ? 'r' : 'n') + (p.sex === 'f' ? 'ta' : 'sa') } }
+export interface Tie { /** Said in full, with the names in between: "the son of your cousin Aisha Sani Bugaje". */ en: string; ha: string; /** The same without names, for a question where a name would give the answer away. */ plain: { en: string; ha: string }; common?: Person; la: Person[]; lb: Person[] }
+/** How b is related to a, both descending from one person. A cousin’s son is called just that, never a cousin. */
+export function relation(ix: Index, a: string, b: string, whose?: Whose): Tie | null {
+  const A = ix.by.get(a), B = ix.by.get(b); if (!A || !B) return null
+  if (a === b) { const x = { en: 'the same person', ha: 'mutum ɗaya ne' }; return { ...x, plain: x, la: [], lb: [] } }
   const la = lineOf(ix, a), lb = lineOf(ix, b); let i = 0
   while (i < la.length && i < lb.length && la[i].id === lb[i].id) i++
   if (!i) return null
-  const common = la[i - 1], up = la.length - i, down = lb.length - i, s = ix.by.get(b)?.sex
-  const pick = (m: string, f: string, n: string) => (s === 'm' ? m : s === 'f' ? f : n)
-  let en: string, ha: string
-  const great = (n: number) => 'great-'.repeat(Math.max(0, n))
-  if (up === 0) {
-    en = down === 1 ? pick('son', 'daughter', 'child') : great(down - 2) + pick('grandson', 'granddaughter', 'grandchild')
-    ha = down === 1 ? pick('ɗa', "'ya", "ɗa ko 'ya") : down === 2 ? 'jika' : 'tattaɓa-kunne'
-  } else if (down === 0) {
-    en = up === 1 ? pick('father', 'mother', 'parent') : great(up - 2) + pick('grandfather', 'grandmother', 'grandparent')
-    ha = up === 1 ? pick('uba', 'uwa', 'iyaye') : up === 2 ? 'kaka' : 'kakan kakanni'
-  } else if (up === 1 && down === 1) {
-    const full = !!la[1]?.mother && la[1]?.mother === lb[1]?.mother
-    en = (common.id === 'm' ? (full ? 'full ' : '') : '') + pick('brother', 'sister', 'brother or sister'); ha = pick("ɗan'uwa", "'yar'uwa", "ɗan'uwa ko 'yar'uwa")
-  } else if (down === 1) {
-    en = great(up - 2) + pick('uncle', 'aunt', 'uncle or aunt'); ha = pick('kawu ko baffa', 'gwaggo ko inna', 'kawu ko gwaggo')
-  } else if (up === 1) {
-    en = great(down - 2) + pick('nephew', 'niece', 'nephew or niece'); ha = "ɗan'uwa na jini, ɗan ɗan'uwanka"
-  } else {
-    const deg = Math.min(up, down) - 1, rem = Math.abs(up - down)
-    en = `${['', 'first', 'second', 'third', 'fourth'][deg] ?? deg + 'th'} cousin${rem ? `, ${['', 'once', 'twice', 'three times'][rem]} removed` : ''}`
-    ha = deg === 1 && !rem ? "'yan uwa, kakanku ɗaya" : "'yan uwa na jini"
+  const common = la[i - 1], up = la.length - i, down = lb.length - i, w = whose ?? YOU(A.sex)
+  const by = (p: Person | undefined, m: string, f: string, n: string) => (p?.sex === 'm' ? m : p?.sex === 'f' ? f : n), great = (n: number) => 'great-'.repeat(Math.max(0, n))
+  const kid = (p: Person, n: number) => (n === 1 ? by(p, 'son', 'daughter', 'child') : great(n - 2) + by(p, 'grandson', 'granddaughter', 'grandchild'))
+  const old = (p: Person, n: number) => (n === 1 ? by(p, 'father', 'mother', 'parent') : great(n - 2) + by(p, 'grandfather', 'grandmother', 'grandparent'))
+  const sib = (p: Person) => by(p, 'brother', 'sister', 'brother or sister')
+  /* Hausa joins each word to the next: "ɗan ’yar’uwarka". Each of these gives the word, and whether it is feminine. */
+  type H = [string, boolean]; const f = (p: Person) => p.sex === 'f'
+  const hKid = (p: Person, n: number): H => (n === 1 ? (f(p) ? ['’ya', true] : ['ɗa', false]) : n === 2 ? ['jika', f(p)] : ['tattaɓa-kunne', false])
+  const hOld = (p: Person, n: number): H => (n === 1 ? (f(p) ? ['uwa', true] : ['uba', false]) : n === 2 ? ['kaka', f(p)] : ['kakan kaka', false])
+  const hSib = (p: Person): H => (f(p) ? ['’yar’uwa', true] : ['ɗan’uwa', false])
+  const of = ([x, fem]: H, rest: string) => `${x}${fem ? 'r' : 'n'} ${rest}`, own = ([x, fem]: H) => w.ha(x, fem)
+  const uncle = (parent: Person, u: Person): H => (f(parent) ? (f(u) ? ['inna', true] : ['kawu', false]) : f(u) ? ['gwaggo', false] : ['baffa', false])
+  const say = (names: boolean): { en: string; ha: string } => {
+    const N = (p: Person) => (names ? ` ${p.name}` : ''), H = (p: Person) => (names ? `, ${p.name}` : '')
+    if (up === 0) return { en: `${w.en} ${kid(B, down)}`, ha: own(hKid(B, down)) }
+    if (down === 0) return { en: `${w.en} ${old(B, up)}`, ha: own(hOld(B, up)) }
+    const sa = la[i], sb = lb[i] /* The brothers or sisters where the two lines part. */
+    if (up === 1 && down === 1) { const full = !!sa.mother && sa.mother === sb.mother, half = !!sa.mother && !!sb.mother && !full; return { en: `${w.en} ${sib(B)}${full ? ', from the same mother and father' : half ? ', from the same father' : ''}`, ha: `${own(hSib(B))}${full ? ', uwa ɗaya uba ɗaya' : half ? ', uba ɗaya' : ''}` } }
+    if (up === 1) return { en: `the ${kid(B, down - 1)} of ${w.en} ${sib(sb)}${N(sb)}`, ha: `${of(hKid(B, down - 1), own(hSib(sb)))}${H(sb)}` }
+    const pa = la[la.length - 2]
+    if (down === 1) return up === 2 ? { en: `${w.en} ${by(B, 'uncle', 'aunt', 'uncle or aunt')}, the ${sib(B)} of ${w.en2} ${old(pa, 1)}${N(pa)}`, ha: `${own(uncle(pa, B))}, ${of(hSib(B), w.ha(...hOld(pa, 1)))}${H(pa)}` } : { en: `the ${sib(B)} of ${w.en} ${old(sa, up - 1)}${N(sa)}`, ha: `${of(hSib(B), own(hOld(sa, up - 1)))}${H(sa)}` }
+    const nth = (n: number) => (n === 1 ? '' : (['', '', 'second ', 'third ', 'fourth '][n] ?? `${n}th `)) + 'cousin'
+    if (down > up) { const c = lb[i - 1 + up]; return { en: `the ${kid(B, down - up)} of ${w.en} ${nth(up - 1)}${N(c)}`, ha: names ? `${of(hKid(B, down - up), c.name)}, ${up === 2 ? of(hKid(c, 1), own(uncle(pa, sb))) : of(hKid(c, up - 1), of(hSib(sb), own(hOld(sa, up - 1))))}` : `${of(hKid(B, down - 1), up === 2 ? own(uncle(pa, sb)) : of(hSib(sb), own(hOld(sa, up - 1))))}` } }
+    if (up > down) { const c = la[i - 1 + down]; return { en: `the ${nth(down - 1)} of ${w.en} ${old(c, up - down)}${N(c)}`, ha: `${of(hKid(B, down - 1), of(hSib(sb), own(hOld(sa, up - 1))))}${names ? `, wato ɗan’uwan ${c.name}` : ''}` } }
+    return up === 2 ? { en: `${w.en} cousin, the ${kid(B, 1)} of ${w.en2} ${old(pa, 1)}’s ${sib(sb)}${N(sb)}`, ha: `${of(hKid(B, 1), own(uncle(pa, sb)))}${H(sb)}` } : { en: `${w.en} ${nth(up - 1)}: ${w.en2} ${old(sa, up - 1)}${N(sa)} and ${B.sex === 'f' ? 'her' : B.sex === 'm' ? 'his' : 'their'} ${old(sb, down - 1)}${N(sb)} had the same father`, ha: `${of(hKid(B, down - 1), of(hSib(sb), own(hOld(sa, up - 1))))}${H(sb)}` }
   }
-  return { en, ha, common, la, lb }
+  return { ...say(true), plain: say(false), common, la, lb }
 }
+export const upper = (s: string) => s.replace(/^([’']?)(.)/, (_, q, c) => q + c.toUpperCase())

@@ -17,13 +17,16 @@ export const VOICES: { id: string; lang: Lang; name: string; en: string; ha: str
   { id: 'asabe', lang: 'ha', name: 'Malama Asabe', en: 'Hausa, a woman’s voice', ha: 'Hausa, muryar mace' },
   { id: 'alan', lang: 'en', name: 'Alan', en: 'English, a man’s voice', ha: 'Turanci, muryar namiji' },
 ]
+/** Real people who have read the story, each as a voice to choose. The computer voice fills in chapters they have not read. */
+export const useNarrators = (l: Lang) => { const r = useStore((s) => s.readings); return [...new Set(r.filter((x) => x.lang === l).map((x) => x.speaker))].map((n) => ({ id: `by:${n}`, name: n, n: r.filter((x) => x.lang === l && x.speaker === n).length })) }
+const reading = (v: string, l: Lang, ch: string) => (v.startsWith('by:') ? useStore.getState().readings.find((x) => x.lang === l && x.chapter === ch && x.speaker === v.slice(3)) : undefined)
 type Marks = Record<string, { d: number; m: [number, number, number][] }>
 const cache: Record<string, Marks> = {}
 async function marks(v: string): Promise<Marks> {
   if (!cache[v]) cache[v] = await fetch(`/narration/${v}/marks.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
   return cache[v]
 }
-interface P { ch: number; playing: boolean; time: number; dur: number; at: [number, number]; own: boolean; shown: boolean; error: boolean; stale: boolean
+interface P { ch: number; playing: boolean; time: number; dur: number; at: [number, number]; own: boolean; shown: boolean; error: boolean; stale: boolean; /** Who decides what comes after a chapter, when a page has its own order. */ after?: (ch: number) => void
   play: (ch?: number, para?: number, sent?: number) => Promise<void>; toggle: () => void; stop: () => void; seek: (t: number) => void; next: (d: number) => void }
 let audio: HTMLAudioElement | null = null; let cur: Marks[string] | null = null; let run = 0; let url = ''
 const el = () => {
@@ -35,20 +38,20 @@ const el = () => {
     const p = usePlayer.getState(); if (at[0] !== p.at[0] && at[0] >= 0) useStore.setState({ heard: { ch: p.ch, para: at[0] } }); usePlayer.setState({ time: t, dur: audio!.duration || 0, at: at[0] === p.at[0] && at[1] === p.at[1] ? p.at : at })
   })
   audio.addEventListener('play', () => usePlayer.setState({ playing: true })); audio.addEventListener('pause', () => usePlayer.setState({ playing: false }))
-  audio.addEventListener('ended', () => { const p = usePlayer.getState(); if (p.ch < nowStory().length - 1) void p.play(p.ch + 1); else p.stop() })
+  audio.addEventListener('ended', () => { const p = usePlayer.getState(); if (p.after) p.after(p.ch); else if (p.ch < nowStory().length - 1) void p.play(p.ch + 1); else p.stop() })
   return audio
 }
 export const usePlayer = create<P>((set, get) => ({
   ch: 0, playing: false, time: 0, dur: 0, at: [-2, 0], own: false, shown: false, error: false, stale: false,
   play: async (ch = get().ch, para, sent = 0) => {
-    const a = el(), my = ++run, s = useStore.getState(), lang = s.lang, c = nowStory()[ch], voice = s.voice[lang]; if (!c) return; const id = c.id
+    const a = el(), my = ++run, s = useStore.getState(), lang = s.lang, c = nowStory()[ch], pick = s.voice[lang]; if (!c) return; const id = c.id, person = reading(pick, lang, id), voice = VOICES.some((v) => v.id === pick && v.lang === lang) ? pick : VOICES.find((v) => v.lang === lang)!.id
     set({ ch, shown: true, error: false, stale: false, at: [-2, 0], time: 0 })
     const own = s.useOwn ? await getBlob(`voice:${lang}:${id}`) : undefined
-    if (!own && !voiced(c, lang)) { if (my === run) { a.pause(); set({ stale: true, playing: false }) } return }
-    const m = own ? null : (await marks(voice))[id]
+    if (!own && !person && !voiced(c, lang)) { if (my === run) { a.pause(); set({ stale: true, playing: false }) } return }
+    const m = own || person ? null : (await marks(voice))[id]
     if (my !== run) return
     cur = m ?? null; if (url) URL.revokeObjectURL(url); url = own ? URL.createObjectURL(own) : ''
-    a.src = url || `/narration/${voice}/${id}.mp3`; a.playbackRate = s.rate; set({ own: !!own })
+    a.src = url || person?.url || `/narration/${voice}/${id}.mp3`; a.playbackRate = s.rate; set({ own: !!own })
     const start = para != null && m ? (m.m.find((x) => x[0] === para && x[1] === sent) ?? m.m.find((x) => x[0] === para))?.[2] ?? 0 : 0
     if (start) a.addEventListener('loadedmetadata', () => { a.currentTime = start }, { once: true })
     try { await a.play() } catch (e) { if (my === run && (e as Error).name !== 'AbortError') set({ playing: false, error: (e as Error).name === 'NotSupportedError' }) }

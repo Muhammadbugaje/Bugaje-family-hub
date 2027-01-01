@@ -22,9 +22,11 @@ This repository is public. Names of grandchildren and younger are never in it: t
 | House lead | yes | yes | own house, not their own suggestions | no |
 | Super admin | yes | yes | all | yes |
 
+A parent saves the pages of children under eighteen; a grown child looks after their own. Five further things are off for every account, house leads included, until the super admin switches them on under Members: adding photographs, naming people in photographs, posting on the work board, adding gatherings, and writing down the elders' answers. The database enforces this (`private.may`, `supabase/migrations/20270101170000_permissions.sql`); the screens only follow it.
+
 ## Pages
 Public: `/`, `/story`, `/story/:chapter`, `/history`, `/map`, `/town`, `/houses`, `/photos`, `/book`, `/privacy`, `/credits`, `/sign-in`, `/join`, `/forgot`, `/waiting`.
-Family, under `/home`: people (find, filters, statistics), fill, houses, tree, related, meet, work, map, story, learn, photos, gatherings, questions, data, members, account, settings.
+Family, under `/home`: people (find, filters, statistics), fill, houses, tree, related, meet, work, map, story, learn, photos, gatherings, questions, data, members, account, settings, books (Book studio), sounds, twins (people who may be written twice).
 
 ## Changing the site
 Everything visitors see can be changed under Settings, without code: words, pictures, chapters, lists, wives, layout, colours, logo and numbers. The change is a draft until Publish is pressed, and older versions can be brought back.
@@ -39,11 +41,23 @@ Everything visitors see can be changed under Settings, without code: words, pict
 - `src/lib/match.ts` picks relatives for Get to know: same town, school, course, work, interests, age and closeness in the tree. People under eighteen are never shown there or under Work.
 - `src/lib/course.ts` writes the lessons from the live records and the story. Super admins add their own questions, or switch a unit off, from Learn.
 
+- `relation()` in `src/lib/family.ts` says how two people are related, with the names in between: a cousin's son is "the son of your cousin", never a cousin.
+
+## Book studio, sounds, duplicates
+- `src/book` lays out a book from the live records: `templates.ts` (designs), `compose.ts` (sections to blocks), `flow.ts` (pages and printing), `word.ts` (Word file). Any page can also be opened on a free canvas. PDF is made with the browser's own print window.
+- `src/app/Sounds.tsx` collects recordings. Scripts are exported to Word with a code for each part; a file named after its code finds its own place when uploaded. Nothing is heard by others until a super admin puts it on.
+- `src/lib/twins.ts` points out people who may be written twice. Only a super admin can join them, by hand, and it can be undone.
+
+## On a phone
+The site can be installed (`public/manifest.webmanifest`, `public/sw.js`, `src/ui/Install.tsx`). Family records and private pictures are never kept by the service worker.
+
 ## The 3D world
 `src/three/world.ts` moves from the circle to the living web, the tree, the village and the city. Its buildings and trees are made in Blender by `tools/blender/models.py`, which writes `public/models/town.mdl`:
 `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/models.py -- $PWD/public/models/town.mdl`
 
-The story page `/film` is one long scroll through 3D scenes (`src/three/film.ts`). Its stops are edited in Settings, Lists, The story in motion. The forefathers stand on a hill in `src/three/kin.ts`, and the dam is part of the village in `world.ts`. The models come from `tools/blender/models.py`. Every 3D view can fill the screen through `src/ui/Full.tsx`.
+The story page `/film` is one long scroll through 3D scenes (`src/three/film.ts`). `src/site/road.ts` measures the road: each chapter is told in full on the picture itself while the camera nearly stands still, and a voice can move the page. Its stops are edited in Settings, Lists, The story in motion. The forefathers stand on a hill in `src/three/kin.ts`, and the dam is part of the village in `world.ts`. The models come from `tools/blender/models.py`. Every 3D view can fill the screen through `src/ui/Full.tsx`.
 
 ## Licences
 The Hausa voice (Murya, ADAB-TECH) is CC BY-NC-SA 4.0: non-commercial use only, with credit. Katsina photographs are CC BY-SA 4.0. The drawing of Sokoto is in the public domain. Both are credited on `/credits`.
+
+The book typefaces in `public/fonts/book` come from Google Fonts under the SIL Open Font License. Word files are made with `docx` (MIT) and MP3 files with `lamejs` (LGPL-3.0).

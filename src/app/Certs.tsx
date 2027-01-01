@@ -1,5 +1,6 @@
 import { Award, Download, Palette, Plus, Printer, Trash2, UserPlus } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
+import { useOpened } from '../lib/media'
 import { useCan, usePeople, useStore, useT, type Certificate } from '../lib/store'
 import { STAGES, type Unit } from '../lib/course'
 import { paper, picture, svg, TEMPLATES, type Canvas, type Values } from '../lib/canvas'
@@ -12,7 +13,7 @@ const BASE = TEMPLATES[0][2]()
 export const SAMPLE: Values = { name: 'Muhammad Gidado Bugaje', title: 'The Magaji and his forty', title_ha: 'Magaji da ’ya’yansa arba’in', date: '27 December 2026', year: '2026', score: '95%', house: '1', parent: 'Muhammad Gidado', code: '4F7A90C2E1', link: `${location.origin}/check/4F7A90C2E1` }
 export function useCert() { const s = useStore(); const ix = usePeople(); const { lang } = useT(); const main = s.cert_designs.find((d) => d.main) ?? s.cert_designs[0]
   return { design: (c?: Certificate): Canvas => s.cert_designs.find((d) => d.id === c?.design)?.canvas ?? main?.canvas ?? BASE, mainId: main?.id, values: (c: Certificate): Values => { const p = c.person ? ix.by.get(c.person) : undefined; return { name: c.name, title: c.title_en, title_ha: c.title_ha, date: new Date(c.at).toLocaleDateString(lang === 'ha' ? 'ha' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), year: String(new Date(c.at).getFullYear()), score: c.score ? c.score + '%' : '', house: p?.house ? String(p.house) : '', parent: ix.by.get(p?.parent ?? '')?.name ?? '', code: c.code, link: `${location.origin}/check/${c.code}` } } } }
-export const Draw = ({ c, v, className = '' }: { c: Canvas; v: Values; className?: string }) => { const html = useMemo(() => svg(c, v, 'style="display:block;width:100%;height:auto"'), [c, v]); return <div className={`certpic ${className}`} dangerouslySetInnerHTML={{ __html: html }} /> }
+export const Draw = ({ c, v, className = '' }: { c: Canvas; v: Values; className?: string }) => { const html = useOpened(useMemo(() => svg(c, v, 'style="display:block;width:100%;height:auto"'), [c, v])); return <div className={`certpic ${className}`} dangerouslySetInnerHTML={{ __html: html }} /> }
 
 export function Certs({ units, done }: { units: Unit[]; done: Record<string, number> }) {
   const { t, lang } = useT(); const s = useStore(); const ix = usePeople(); const { admin, write } = useCan(); const cert = useCert(); const [on, set] = useState<Certificate | null>(null); const [studio, setStudio] = useState(false); const [give, setGive] = useState(false); const [busy, setBusy] = useState(''); const mine = s.certificates.filter((c) => c.user_id === s.uid), others = s.certificates.filter((c) => c.user_id !== s.uid); const me = s.me ? ix.by.get(s.me) : undefined
