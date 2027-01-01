@@ -6,8 +6,9 @@ const F = 320 /* ten milliseconds */
 const energy = (x: Float32Array) => { const n = Math.floor(x.length / F), e = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F; j < (i + 1) * F; j++) s += x[j] * x[j]; e[i] = Math.sqrt(s / F) } return e }
 /** Where speaking stands out from the quiet of the room. */
 const gate = (e: Float32Array) => { const s = Float32Array.from(e).sort(), floor = s[Math.floor(s.length * 0.1)] || 0, loud = s[Math.floor(s.length * 0.95)] || 0; return Math.max(0.0015, Math.min(floor * 3.2, loud * 0.28), loud * 0.045) }
-/** The stretches where someone is speaking, in samples. */
-export function spoken(x: Float32Array, gapMs: number, leastMs = 180): [number, number][] { const e = energy(x), g = gate(e), out: [number, number][] = []; let a = -1, quiet = 0; for (let i = 0; i <= e.length; i++) { const on = i < e.length && e[i] > g; if (on) { if (a < 0) a = i; quiet = 0 } else if (a >= 0 && (++quiet * 10 >= gapMs || i === e.length)) { const b = i - quiet + 1; if ((b - a) * 10 >= leastMs) out.push([a * F, b * F]); a = -1; quiet = 0 } } return out }
+const heard = new WeakMap<Float32Array, { e: Float32Array; g: number }>()
+/** The stretches where someone is speaking, in samples. Listening once is enough, however many lengths of silence are tried. */
+export function spoken(x: Float32Array, gapMs: number, leastMs = 180): [number, number][] { let k = heard.get(x); if (!k) { const e = energy(x); heard.set(x, (k = { e, g: gate(e) })) } const { e, g } = k, out: [number, number][] = []; let a = -1, quiet = 0; for (let i = 0; i <= e.length; i++) { const on = i < e.length && e[i] > g; if (on) { if (a < 0) a = i; quiet = 0 } else if (a >= 0 && (++quiet * 10 >= gapMs || i === e.length)) { const b = i - quiet + 1; if ((b - a) * 10 >= leastMs) out.push([a * F, b * F]); a = -1; quiet = 0 } } return out }
 export interface Clean { trim: boolean; quiet: boolean; pauses: boolean }
 export const CLEAN: Clean = { trim: true, quiet: true, pauses: false }
 export function tidy(x: Float32Array, o: Clean = CLEAN, pad = 0.14): Float32Array {
@@ -25,7 +26,7 @@ export async function ready(b: Blob, o: Clean = CLEAN): Promise<{ file: Blob; se
 export async function putSound(b: Blob): Promise<string> { const path = `${crypto.randomUUID()}.mp3`; const { error } = await db.storage.from('sounds').upload(path, b, { contentType: 'audio/mpeg', cacheControl: '31536000' }); if (error) throw error; return path }
 export const dropSound = (path: string, pub?: string) => { void db.storage.from('sounds').remove([path]); const n = pub?.split('/object/public/site/')[1]; if (n) void db.storage.from('site').remove([decodeURIComponent(n)]) }
 /** A reading for visitors is copied to the open shelf, because the family's own shelf needs an account. */
-export async function openSound(path: string): Promise<string> { const { data, error } = await db.storage.from('sounds').download(path); if (error) throw error; const to = `voices/${path}`; const r = await db.storage.from('site').upload(to, data, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: true }); if (r.error) throw r.error; return db.storage.from('site').getPublicUrl(to).data.publicUrl }
+export async function openSound(path: string, have?: Blob): Promise<string> { let data = have; if (!data) { const r = await db.storage.from('sounds').download(path); if (r.error) throw r.error; data = r.data } const to = `voices/${path}`; const r = await db.storage.from('site').upload(to, data, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: true }); if (r.error) throw r.error; return db.storage.from('site').getPublicUrl(to).data.publicUrl }
 const links = new Map<string, { u: string; at: number }>(); export async function soundUrl(path: string) { const k = links.get(path); if (k && Date.now() - k.at < 3e6) return k.u; const { data, error } = await db.storage.from('sounds').createSignedUrl(path, 3600); if (error) throw error; links.set(path, { u: data.signedUrl, at: Date.now() }); return data.signedUrl }
 let one: HTMLAudioElement | undefined
 /** Plays one short sound at a time. Resolves when it has ended. */

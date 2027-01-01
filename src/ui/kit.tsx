@@ -60,7 +60,10 @@ export function Combo({ value, onChange, options, placeholder, label }: { value:
 /** Several answers at once, as buttons that stay pressed. */
 export function Chips<T extends string>({ value, onChange, items, label }: { value: T[]; onChange: (v: T[]) => void; items: [T, string][]; label: string }) { return <div className="chips" role="group" aria-label={label}>{items.map(([v, l]) => <button key={v} type="button" aria-pressed={value.includes(v)} onClick={() => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v])}>{l}</button>)}</div> }
 /** A family photograph, wherever it is kept. */
-export function Shot({ src, tiny, alt = '', ...p }: { src: string; tiny?: boolean; alt?: string } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'>) { const u = useShot(src, tiny), pic = usePic(); return u ? <img src={pic(u)} alt={alt} loading="lazy" {...p} /> : <span className="shotwait" aria-hidden /> }
+export function Shot({ src, tiny, alt = '', ...p }: { src: string; tiny?: boolean; alt?: string } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'>) { const u = useShot(src, tiny), pic = usePic(); const [miss, setMiss] = useState(0); useEffect(() => setMiss(0), [u])
+  /* A weak connection drops pictures. Try again twice, a little later each time, and never show a broken one. */
+  useEffect(() => { if (miss !== 1 && miss !== 3) return; const k = setTimeout(() => setMiss(miss + 1), miss * 1200); return () => clearTimeout(k) }, [miss]); const at = u && pic(u)
+  return at && miss % 2 === 0 ? <img src={miss && !at.startsWith('blob:') && !at.startsWith('data:') ? `${at}${at.includes('?') ? '&' : '?'}again=${miss}` : at} alt={alt} loading="lazy" {...p} onError={() => setMiss((m) => m + 1)} /> : <span className="shotwait" aria-hidden /> }
 
 /* One modal for everything: centred on a computer, a bottom sheet you can flick away on a phone. */
 export function Sheet({ open, onClose, onBack, keep = '', title, children, foot, width = 560 }: { open: boolean; onClose: () => void; /** What the arrow does, if it is not the same as closing. */ onBack?: () => void; /** Names what is inside, so coming back finds the same place. */ keep?: string; title: ReactNode; children: ReactNode; foot?: ReactNode; width?: number }) {
