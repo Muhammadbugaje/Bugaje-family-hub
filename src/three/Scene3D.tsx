@@ -1,16 +1,23 @@
 import { AnimatePresence, motion, type MotionValue } from 'motion/react'
-import { ArrowLeft, Building2, CircleDot, Minus, Plus, RotateCcw, TreePine, Trees, UserRound, Waypoints, X } from 'lucide-react'
+import { ArrowLeft, Building2, CircleDot, Maximize2, Minus, Plus, RotateCcw, TreePine, Trees, UserRound, Waypoints, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useT } from '../lib/store'
 import { descendants, type Index } from '../lib/family'
 import { shotUrls } from '../lib/media'
 import { Avatar, Btn, Lens, useStill } from '../ui/kit'
+import { Full } from '../ui/Full'
 import { openWorld, type World } from './world'
 export interface SceneProps { kind: 'tree' | 'village' | 'house'; ix: Index; id?: string; at?: string | null; me?: string; onPick?: (id: string) => void
   /** Touching someone grows that person's own tree first, with a card to open their page. */ deep?: boolean
   /** The page's own scroll drives the picture. `path` turns the scroll into a step, how much has grown, and the angle. */ guide?: MotionValue<number>; path?: (v: number) => { s: number; g: number; a: number; tags?: boolean }; side?: number; children?: ReactNode; className?: string }
 const PATH = (v: number) => ({ s: Math.max(0, Math.min(4, v * 4.7 - 0.45)), g: v * 26, a: -0.5 * Math.max(0, v - 0.1) + v * 1.9 * Math.min(1, v * 4), tags: v > 0.86 })
-export default function Scene3D({ kind, ix, id, at, me, onPick, deep, guide, path = PATH, side = 0, children, className = '' }: SceneProps) {
+export default function Scene3D(p: SceneProps) {
+  const { t } = useT(); const [free, set] = useState(false)
+  /* A picture the page's scroll is driving opens on its own, free to be turned by hand. Any other is lifted to the whole screen as it is. */
+  if (p.guide) return <><Scene {...p} />{free ? <Full start onClose={() => set(false)}>{() => <Scene {...p} guide={undefined} children={undefined} deep className="" />}</Full> : <Btn icon className="fullo br" onClick={() => set(true)} aria-label={t('Fill the screen', 'Cika allo')}><Maximize2 /></Btn>}</>
+  return <Full className={`s3home ${p.className ?? ''}`}>{() => <Scene {...p} className="" />}</Full>
+}
+function Scene({ kind, ix, id, at, me, onPick, deep, guide, path = PATH, side = 0, children, className = '' }: SceneProps) {
   const { t, lang } = useT(); const box = useRef<HTMLDivElement>(null), api = useRef<World>(); const still = useStill(); const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null); const [bad, setBad] = useState(false); const base = kind === 'house' ? id! : 'm'; const [trail, setTrail] = useState<string[]>([base]); const root = trail[trail.length - 1]; const [card, setCard] = useState<string | null>(null); const knob = useRef<HTMLInputElement>(null); const [step, setStep] = useState(0); const reach = useRef(4); const cb = useRef(onPick); cb.current = onPick; const wait = useRef(0)
   useEffect(() => { setTrail([base]); setCard(null) }, [base])
   const kids = (x: string) => ix.kids.get(x)?.length ?? 0

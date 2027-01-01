@@ -1,10 +1,11 @@
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react'
-import { Check, TriangleAlert, X } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ImgHTMLAttributes, type ReactNode } from 'react'
+import { ArrowLeft, Check, TriangleAlert, X } from 'lucide-react'
+import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ImgHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useDesign, usePic, useStore, useT } from '../lib/store'
 import { useShot } from '../lib/media'
+import { useKeep } from '../lib/resume'
 import { initials, type Person } from '../lib/family'
 
 export function useStill() { const r = useReducedMotion(); const m = useDesign().motion; return !!r || m === 'still' }
@@ -37,9 +38,9 @@ export function Lens({ children, className = '', radius = 32, as = 'div', style,
     {children}</Tag>
 }
 
-export function Btn({ kind = 'fill', size, icon, className = '', children, ...p }: { kind?: 'solid' | 'fill' | 'plain' | 'red' | 'white' | 'none'; size?: 'small' | 'big'; icon?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className={`b ${kind === 'red' ? 'fill red' : kind === 'none' ? '' : kind} ${size ?? ''} ${icon ? 'icon' : ''} ${className}`} {...p}>{children}</button>
-}
+export const Btn = forwardRef<HTMLButtonElement, { kind?: 'solid' | 'fill' | 'plain' | 'red' | 'white' | 'none'; size?: 'small' | 'big'; icon?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>>(function Btn({ kind = 'fill', size, icon, className = '', children, ...p }, ref) {
+  return <button ref={ref} type="button" className={`b ${kind === 'red' ? 'fill red' : kind === 'none' ? '' : kind} ${size ?? ''} ${icon ? 'icon' : ''} ${className}`} {...p}>{children}</button>
+})
 export function Seg<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: [T, string][]; label: string }) {
   const id = useId()
   return <div className="seg" role="group" aria-label={label}>{items.map(([v, l]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{v === value && <motion.i layoutId={id} className="th" transition={{ type: 'spring', bounce: 0.18, duration: 0.42 }} />}<span>{l}</span></button>)}</div>
@@ -62,8 +63,8 @@ export function Chips<T extends string>({ value, onChange, items, label }: { val
 export function Shot({ src, tiny, alt = '', ...p }: { src: string; tiny?: boolean; alt?: string } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'>) { const u = useShot(src, tiny), pic = usePic(); return u ? <img src={pic(u)} alt={alt} loading="lazy" {...p} /> : <span className="shotwait" aria-hidden /> }
 
 /* One modal for everything: centred on a computer, a bottom sheet you can flick away on a phone. */
-export function Sheet({ open, onClose, title, children, foot, width = 560 }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; foot?: ReactNode; width?: number }) {
-  const { t } = useT(); const still = useStill(); const box = useRef<HTMLDivElement>(null); const drag = useDragControls(); const back = useRef<Element | null>(null); const id = useId(); const close = useRef(onClose); close.current = onClose
+export function Sheet({ open, onClose, onBack, keep = '', title, children, foot, width = 560 }: { open: boolean; onClose: () => void; /** What the arrow does, if it is not the same as closing. */ onBack?: () => void; /** Names what is inside, so coming back finds the same place. */ keep?: string; title: ReactNode; children: ReactNode; foot?: ReactNode; width?: number }) {
+  const { t } = useT(); const still = useStill(); const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null); useKeep(inner, open, keep); const drag = useDragControls(); const back = useRef<Element | null>(null); const id = useId(); const close = useRef(onClose); close.current = onClose
   const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width:720px)').matches
   useEffect(() => {
     if (!open) return
@@ -81,8 +82,8 @@ export function Sheet({ open, onClose, title, children, foot, width = 560 }: { o
     <motion.div ref={box} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className="sheet glass" style={{ ['--w' as string]: width + 'px', outline: 'none' }} initial={off} animate={{ y: 0, opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={off} transition={{ type: 'spring', bounce: phone ? 0.12 : 0, duration: 0.45 }}
       drag={phone ? 'y' : false} dragListener={false} dragControls={drag} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.04, bottom: 0.9 }} onDragEnd={(_, i) => { if (i.velocity.y > 500 || i.offset.y > 150) onClose() }}>
       <div className="grab" onPointerDown={(e) => drag.start(e)} />
-      <header onPointerDown={(e) => { if (phone && !(e.target as Element).closest('button')) drag.start(e) }}><h2 id={id}>{title}</h2><Btn icon size="small" onClick={onClose} aria-label={t('Close', 'Rufe')}><X /></Btn></header>
-      <div className="body">{children}</div>{foot && <footer>{foot}</footer>}
+      <header onPointerDown={(e) => { if (phone && !(e.target as Element).closest('button')) drag.start(e) }}><Btn icon size="small" className="goback" onClick={onBack ?? onClose} aria-label={t('Back', 'Koma baya')}><ArrowLeft /></Btn><h2 id={id}>{title}</h2><Btn icon size="small" onClick={onClose} aria-label={t('Close', 'Rufe')}><X /></Btn></header>
+      <div className="body" ref={inner}>{children}</div>{foot && <footer>{foot}</footer>}
     </motion.div></motion.div>}</AnimatePresence>, document.body)
 }
 const useToasts = create<{ list: { id: number; m: string; bad?: boolean }[] }>(() => ({ list: [] })); let n = 0

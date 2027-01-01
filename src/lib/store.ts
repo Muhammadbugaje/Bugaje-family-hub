@@ -5,10 +5,11 @@ import { fullName, groupBy, indexPeople, MAGAJI, withNames, type Job, type Marri
 import { forgetShots } from './media'
 import { LISTS, type Lists } from '../content/lists'
 import { db } from './supabase'
+import type { Canvas } from './canvas'
 
 export type Lang = 'en' | 'ha'
 export type LayoutId = 'door' | 'portrait' | 'chronicle' | 'grove' | 'book' | 'courtyard' | 'listen'
-export type SectionId = 'places' | 'story' | 'numbers' | 'timeline' | 'magajis' | 'town' | 'giving' | 'houses' | 'photos' | 'book' | 'enter'
+export type SectionId = 'places' | 'story' | 'numbers' | 'timeline' | 'magajis' | 'town' | 'giving' | 'houses' | 'photos' | 'gallery' | 'book' | 'enter'
 /** Inside the preview window in Settings the site shows the draft instead of what is published. */
 export const PREVIEW = new URLSearchParams(location.search).has('preview')
 export interface Chapter { id: string; part: string; en: string; ha: string; page: string; photo: string; src: string[]; p: { en: string; ha: string }[] }
@@ -26,13 +27,13 @@ export interface Design {
   texts: Record<string, [string, string]>; pics: Record<string, string>; lists: Partial<Lists>; story: Chapter[] | null; parts: Part[] | null
 }
 export const LAYOUT_SECTIONS: Record<LayoutId, SectionId[]> = {
-  door: ['numbers', 'story', 'town', 'places', 'houses', 'magajis', 'giving', 'photos', 'timeline', 'book', 'enter'],
-  portrait: ['giving', 'story', 'numbers', 'photos', 'magajis', 'houses', 'town', 'places', 'timeline', 'book', 'enter'],
-  chronicle: ['timeline', 'magajis', 'story', 'numbers', 'photos', 'town', 'places', 'giving', 'houses', 'book', 'enter'],
-  grove: ['houses', 'numbers', 'story', 'giving', 'town', 'places', 'photos', 'magajis', 'timeline', 'book', 'enter'],
-  book: ['book', 'story', 'giving', 'town', 'places', 'magajis', 'numbers', 'houses', 'photos', 'timeline', 'enter'],
-  courtyard: ['numbers', 'story', 'houses', 'photos', 'town', 'places', 'giving', 'magajis', 'timeline', 'book', 'enter'],
-  listen: ['story', 'giving', 'town', 'places', 'photos', 'numbers', 'houses', 'magajis', 'timeline', 'book', 'enter'],
+  door: ['numbers', 'story', 'gallery', 'town', 'places', 'houses', 'magajis', 'giving', 'photos', 'timeline', 'book', 'enter'],
+  portrait: ['giving', 'story', 'gallery', 'numbers', 'photos', 'magajis', 'houses', 'town', 'places', 'timeline', 'book', 'enter'],
+  chronicle: ['timeline', 'magajis', 'story', 'gallery', 'numbers', 'photos', 'town', 'places', 'giving', 'houses', 'book', 'enter'],
+  grove: ['houses', 'numbers', 'story', 'gallery', 'giving', 'town', 'places', 'photos', 'magajis', 'timeline', 'book', 'enter'],
+  book: ['book', 'story', 'gallery', 'giving', 'town', 'places', 'magajis', 'numbers', 'houses', 'photos', 'timeline', 'enter'],
+  courtyard: ['numbers', 'story', 'gallery', 'houses', 'photos', 'town', 'places', 'giving', 'magajis', 'timeline', 'book', 'enter'],
+  listen: ['story', 'gallery', 'giving', 'town', 'places', 'photos', 'numbers', 'houses', 'magajis', 'timeline', 'book', 'enter'],
 }
 const num = (own: number): { mode: NumMode; own: number } => ({ mode: 'count', own })
 export const DEFAULT: Design = {
@@ -42,28 +43,41 @@ export const DEFAULT: Design = {
   numbers: { children: num(40), grandchildren: num(339), great: num(724) }, publicNames: true,
   accent: '', font: 'system', tree: '3d', texts: {}, pics: {}, lists: {}, story: null, parts: null,
 }
+/** A design saved before a section existed still gets that section, just before the last one. */
+export const whole = (d: Partial<Design> | undefined): Design => { const x = { ...DEFAULT, ...d }; const miss = LAYOUT_SECTIONS.door.filter((k) => !x.sections.includes(k)); return miss.length ? { ...x, sections: [...x.sections.filter((k) => k !== 'enter'), ...miss.filter((k) => k !== 'enter'), 'enter'] } : x }
 export type Role = 'member' | 'lead' | 'admin'
 export type Access = 'loading' | 'out' | 'pending' | 'in' | 'offline'
 export interface Change { id: string; person?: string; house?: number; kind: 'edit' | 'add' | 'remove'; before?: Partial<Person>; after: Partial<Person>; why: string; by_user: string; by_name: string; by_role: Role; at: string; status: 'waiting' | 'approved' | 'declined' }
 export interface LogRow { id: number; at: string; who: string; role: Role; en: string; ha: string }
-export interface Gathering { id: string; name: string; date: string; place: string; note: string; coming: string[] }
+export interface Gathering { id: string; name: string; date: string; place: string; note: string; time?: string; link?: string; coming: string[] }
 export interface Question { id: string; page: string; en: string; ha: string; more_en: string; more_ha: string; picks: [string, string, string][]; answer?: string; answer_by?: string }
 export interface Member { user_id: string; email: string; name: string; note: string; role: Role | 'pending'; house?: number; person_id?: string; person_ok?: boolean; created_at: string }
-export interface Shot { id: string; path: string; caption: string; event: string; year?: number; w?: number; h?: number; people: string[]; ord: number; by_user?: string; at: string }
+export interface Shot { id: string; path: string; caption: string; event: string; year?: number; w?: number; h?: number; people: string[]; ord: number; by_user?: string; at: string; /** Who stands where, in hundredths of the picture's width and height. */ pins?: Pin[]; /** The picture before it was cropped or turned. */ orig?: string; house?: number; front?: boolean }
+export interface Pin { x: number; y: number; p?: string; n?: string }
 export interface Know { user_id: string; person: string; state: 'known' | 'hello' | 'later'; who: string; from_person?: string; at: string }
 export interface Post { id: string; kind: 'job' | 'work' | 'collab' | 'offer'; title: string; body: string; place?: string; link?: string; until?: string; by_user: string; who: string; person?: string; at: string }
 export type LessonKind = 'pick' | 'truth' | 'type' | 'order'
 export interface Lesson { id: string; unit: string; kind: LessonKind; en: string; ha: string; options: { en: string; ha: string }[]; answer: number | boolean | string[]; why_en: string; why_ha: string; pic?: string; live: boolean; ord: number }
-export interface Learner { user_id: string; who: string; person?: string; xp: number; streak: number; best: number; last_day?: string; done: Record<string, number> }
+export interface Learner { user_id: string; who: string; person?: string; xp: number; streak: number; best: number; last_day?: string; done: Record<string, number>; week?: string; week_xp?: number; /** Questions to go over again: key, due day, step. */ mem?: [string, number, number][]; hide?: boolean }
+export interface Ask { id: string; person: string; house?: number; name: string; email?: string; phone?: string; note: string; by_user: string; who: string; status: 'waiting' | 'made' | 'declined'; at: string }
+export interface Store { house: number; cloud?: string; preset?: string; folder?: string; drive?: string; tested: boolean }
+export interface Tournament { id: string; name: string; name_ha: string; about: string; units: string[]; starts: string; ends: string; count: number; secs: number; tries: number; at: string }
+export interface Score { tournament: string; user_id: string; who: string; person?: string; house?: number; points: number; right_n: number; tries: number; at: string }
+export interface CertDesign { id: string; name: string; canvas: Canvas; main: boolean; at: string }
+export interface Certificate { id: string; code: string; user_id?: string; person?: string; name: string; unit: string; title_en: string; title_ha: string; score?: number; design?: string; at: string }
+export interface Notice { id: string; en: string; ha: string; body_en: string; body_ha: string; until?: string; house?: number; who: string; by_user?: string; at: string }
+export interface Honour { id: string; person: string; kind: 'education' | 'service' | 'religion' | 'business' | 'sport' | 'arts' | 'quiet'; en: string; ha: string; year?: number; live: boolean; who: string; by_user?: string; at: string }
+export interface Voice { id: string; kind: 'idea' | 'mistake' | 'photo' | 'memory' | 'outside'; body: string; about?: string; who: string; contact?: string; status: 'new' | 'seen' | 'done'; answer?: string; by_user?: string; at: string }
+export interface Front { photo: string; src: string; w?: number; h?: number; en: string; ha: string; ord: number }
 export interface FamilyLink { person?: string; house?: number; who: string }
-export interface Rows { marriages: Marriage; studies: Study; jobs: Job; photos: Shot; posts: Post; lessons: Lesson }
+export interface Rows { marriages: Marriage; studies: Study; jobs: Job; photos: Shot; posts: Post; lessons: Lesson; requests: Ask; tournaments: Tournament; cert_designs: CertDesign; certificates: Certificate; notices: Notice; honours: Honour; voices: Voice; gatherings: Gathering }
 export type RowName = keyof Rows
 export interface PublicFamily { children: number; grandchildren: number; great: number; later?: number; houses: { n: number; sex?: 'm' | 'f' | null; name: string | null; surname?: string | null; born: number | null; died: number | null; shape: number[] }[] }
 
 type Row = Record<string, unknown>
 const clean = <T,>(r: Row) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v ?? undefined])) as T
 const toPerson = ({ ord, note_ha, updated_at: _u, ...r }: Row): Person => ({ ...clean<Person>(r), order: ord as number, noteHa: (note_ha as string) ?? undefined, ...(r.id === 'm' && !r.photo ? { photo: MAGAJI.photo } : {}) })
-const toRow = ({ order, noteHa, ...p }: Person): Row => ({ byname: null, sex: null, born: null, died: null, house: null, parent: null, mother: null, note: null, photo: null, phone: null, place: null, work: null, surname: null, kids_surname: null, spouse: null, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? null])), ord: order, note_ha: noteHa ?? null })
+const toRow = ({ order, noteHa, phone: _p, email: _e, share: _s, ...p }: Person): Row => ({ byname: null, sex: null, born: null, died: null, house: null, parent: null, mother: null, note: null, photo: null, place: null, work: null, surname: null, kids_surname: null, spouse: null, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? null])), ord: order, note_ha: noteHa ?? null })
 /** The database hands over at most a thousand rows at a time. */
 async function all(table: string, order: string): Promise<Row[]> {
   const out: Row[] = []
@@ -74,27 +88,28 @@ interface State {
   lang: Lang; design: Design; draft: Design; pub?: PublicFamily; voice: { en: string; ha: string }; rate: number; useOwn: boolean; learned: Record<string, number>; heard?: { ch: number; para: number }; themeOwn?: 'light' | 'dark'; /** The visitor has agreed to load Google's map. */ maps?: boolean; /** How this person last looked at the tree and the houses. */ view3?: boolean; house3?: boolean
   access: Access; uid?: string; email?: string; name?: string; role: Role | null; me?: string; house?: number; acting?: { id: string; why: string; until: number }; ready: boolean
   people: Person[]; wives: Wife[]; questions: Question[]; changes: Change[]; log: LogRow[]; gatherings: Gathering[]; versions: { id: number; at: string; design: Design }[]; members: Member[];
-  marriages: Marriage[]; studies: Study[]; jobs: Job[]; photos: Shot[]; knows: Know[]; posts: Post[]; lessons: Lesson[]; learners: Learner[]; links: FamilyLink[]; /** The admin has confirmed that `me` really is this person. */ meOk?: boolean
+  marriages: Marriage[]; studies: Study[]; jobs: Job[]; photos: Shot[]; knows: Know[]; posts: Post[]; lessons: Lesson[]; learners: Learner[]; links: FamilyLink[]; /** The admin has joined this account to `me`. */ meOk?: boolean
+  requests: Ask[]; stores: Store[]; tournaments: Tournament[]; scores: Score[]; cert_designs: CertDesign[]; certificates: Certificate[]; notices: Notice[]; honours: Honour[]; voices: Voice[]; front: Front[]
   /** Searches this person made and kept on this device. */ finds: { name: string; q: string }[]; undo?: { before: Person[]; added: string[] }
   set: (p: Partial<State>) => void; loadPublic: () => Promise<void>; enter: () => Promise<void>; loadFamily: () => Promise<void>; signOut: () => Promise<void>
   note: (en: string, ha: string) => void; editDraft: (p: Partial<Design>) => void; publish: () => Promise<boolean>; restore: (id: number) => Promise<boolean>
   propose: (c: Pick<Change, 'person' | 'kind' | 'after' | 'why'>) => Promise<boolean>; decide: (id: string, ok: boolean) => Promise<boolean>; answer: (id: string, pick: string, by: string) => Promise<boolean>
-  isMe: (id: string | undefined) => Promise<boolean>; bringBack: (id: string) => Promise<boolean>; bringIn: (edits: Record<string, Partial<Person>>, added: Person[]) => Promise<boolean>; undoImport: () => Promise<boolean>
+  saveStore: (x: Store) => Promise<boolean>; score: (tournament: string, points: number, right_n: number) => Promise<boolean>; setFront: (x: Shot, on: boolean, src?: string) => Promise<boolean>; live: () => () => void; bringBack: (id: string) => Promise<boolean>; bringIn: (edits: Record<string, Partial<Person>>, added: Person[]) => Promise<boolean>; undoImport: () => Promise<boolean>
   patchPerson: (id: string, p: Record<string, unknown>) => Promise<boolean>; movePerson: (id: string, to: string) => Promise<boolean>; saveWife: (w: Wife) => Promise<boolean>; dropWife: (key: string) => Promise<boolean>
   /** Straight onto the record, for those the database allows. */ savePerson: (id: string, p: Partial<Person>) => Promise<boolean>
-  putRow: <K extends RowName>(t: K, row: Partial<Rows[K]>) => Promise<string | false>; dropRow: (t: RowName, id: string) => Promise<boolean>; know: (person: string, state: Know['state'] | null) => Promise<boolean>; learnt: (p: Pick<Learner, 'xp' | 'streak' | 'best' | 'last_day' | 'done'>) => Promise<boolean>; confirm: (uid: string, person: string | undefined) => Promise<boolean>
+  putRow: <K extends RowName>(t: K, row: Partial<Rows[K]>) => Promise<string | false>; dropRow: (t: RowName, id: string) => Promise<boolean>; know: (person: string, state: Know['state'] | null) => Promise<boolean>; learnt: (p: Pick<Learner, 'xp' | 'streak' | 'best' | 'last_day' | 'done'> & Partial<Pick<Learner, 'mem' | 'hide'>>) => Promise<boolean>; confirm: (uid: string, person: string | undefined) => Promise<boolean>
   addGathering: (g: Omit<Gathering, 'id' | 'coming'>) => Promise<boolean>; dropGathering: (id: string) => Promise<boolean>; coming: (id: string, yes: boolean) => Promise<boolean>
 }
 export const ROLE_NAME: Record<Role, [string, string]> = { member: ['Family member', 'Ɗan gida'], lead: ['House lead', 'Shugaban gida'], admin: ['Super admin', 'Babban mai kula'] }
-const EMPTY = { uid: undefined, email: undefined, name: undefined, role: null, me: undefined, house: undefined, acting: undefined, ready: false, people: [], wives: [], questions: [], changes: [], log: [], gatherings: [], versions: [], members: [], undo: undefined, marriages: [], studies: [], jobs: [], photos: [], knows: [], posts: [], lessons: [], learners: [], links: [], meOk: undefined }
+const EMPTY = { uid: undefined, email: undefined, name: undefined, role: null, me: undefined, house: undefined, acting: undefined, ready: false, people: [], wives: [], questions: [], changes: [], log: [], gatherings: [], versions: [], members: [], undo: undefined, marriages: [], studies: [], jobs: [], photos: [], knows: [], posts: [], lessons: [], learners: [], links: [], meOk: undefined, requests: [], stores: [], tournaments: [], scores: [], cert_designs: [], certificates: [], notices: [], honours: [], voices: [] }
 const done = (r: { error: unknown }) => { if (r.error) console.warn(r.error); return !r.error }
 
 export const useStore = create<State>()(persist((set, get) => ({
-  lang: 'en', design: DEFAULT, draft: DEFAULT, voice: { en: 'alan', ha: 'garba' }, rate: 1, useOwn: true, learned: {}, finds: [], access: 'loading', ...EMPTY,
+  lang: 'en', design: DEFAULT, draft: DEFAULT, voice: { en: 'alan', ha: 'garba' }, rate: 1, useOwn: true, learned: {}, finds: [], front: [], access: 'loading', ...EMPTY,
   set: (p) => set(p),
   loadPublic: async () => {
-    const [d, f] = await Promise.all([db.from('site_design').select('design').eq('id', 1).maybeSingle(), db.rpc('public_family')])
-    if (d.data) { const s = get(), design = { ...DEFAULT, ...(d.data.design as Design) }; const clean = JSON.stringify(s.draft) === JSON.stringify(s.design); set({ design, ...(clean ? { draft: design } : {}) }) }
+    const [d, f, w] = await Promise.all([db.from('site_design').select('design').eq('id', 1).maybeSingle(), db.rpc('public_family'), db.from('front_photos').select('*').order('ord')]); if (w.data) set({ front: w.data.map((x) => clean<Front>(x)) })
+    if (d.data) { const s = get(), design = whole(d.data.design as Design); const clean = JSON.stringify(s.draft) === JSON.stringify(s.design); set({ design, ...(clean ? { draft: design } : {}) }) }
     if (f.data) set({ pub: f.data as PublicFamily })
   },
   enter: async () => {
@@ -110,9 +125,9 @@ export const useStore = create<State>()(persist((set, get) => ({
   loadFamily: async () => {
     try {
       const admin = get().role === 'admin'; const nothing = Promise.resolve([] as Row[])
-      const [marriages, studies, jobs, photos, knows, posts, lessons, learners, links, people, wives, questions, changes, g, r, log, versions, members] = await Promise.all([all('marriages', 'ord'), all('studies', 'year_from'), all('jobs', 'year_from'), all('photos', 'ord'), all('knows', 'at'), all('posts', 'at'), all('lessons', 'ord'), all('learners', 'xp'), db.rpc('family_accounts').then((x) => (x.data ?? []) as Row[]), all('people', 'id'), all('wives', 'ord'), all('questions', 'ord'), all('changes', 'at'), all('gatherings', 'date'), all('rsvps', 'gathering'), admin ? db.from('activity').select('*').order('at', { ascending: false }).limit(200).then((x) => (x.data ?? []) as Row[]) : nothing, admin ? db.from('site_versions').select('*').order('at', { ascending: false }).limit(20).then((x) => (x.data ?? []) as Row[]) : nothing, admin ? all('members', 'created_at') : nothing])
+      const [marriages, studies, jobs, photos, knows, posts, lessons, learners, links, people, wives, questions, changes, g, r, log, versions, members, requests, stores, tournaments, scores, cert_designs, certificates, notices, honours, voices, contacts] = await Promise.all([all('marriages', 'ord'), all('studies', 'year_from'), all('jobs', 'year_from'), all('photos', 'ord'), all('knows', 'at'), all('posts', 'at'), all('lessons', 'ord'), all('learners', 'xp'), db.rpc('family_accounts').then((x) => (x.data ?? []) as Row[]), all('people', 'id'), all('wives', 'ord'), all('questions', 'ord'), all('changes', 'at'), all('gatherings', 'date'), all('rsvps', 'gathering'), admin ? db.from('activity').select('*').order('at', { ascending: false }).limit(200).then((x) => (x.data ?? []) as Row[]) : nothing, admin ? db.from('site_versions').select('*').order('at', { ascending: false }).limit(20).then((x) => (x.data ?? []) as Row[]) : nothing, admin ? all('members', 'created_at') : nothing, all('requests', 'at'), all('house_stores', 'house'), all('tournaments', 'starts'), all('scores', 'points'), all('cert_designs', 'at'), all('certificates', 'at'), all('notices', 'at'), all('honours', 'at'), all('voices', 'at'), all('contacts', 'person')]); const touch = new Map(contacts.map((c) => [c.person as string, { phone: (c.phone as string) ?? undefined, email: (c.email as string) ?? undefined, share: c.share as boolean }]))
       const tidy = <T,>(l: Row[]) => l.map((x) => clean<T>(x))
-      set({ marriages: tidy(marriages), studies: tidy(studies), jobs: tidy(jobs), photos: tidy(photos), knows: tidy(knows), posts: tidy<Post>(posts).reverse(), lessons: tidy(lessons), learners: tidy<Learner>(learners).reverse(), links: tidy(links), people: people.map(toPerson), wives: tidy<Wife>(wives), questions: questions.map((x) => clean<Question>(x)), changes: changes.map((x) => clean<Change>(x)).reverse(), gatherings: g.map((x) => ({ ...(x as unknown as Gathering), coming: r.filter((y) => y.gathering === x.id).map((y) => y.user_id as string) })), log: log as unknown as LogRow[], versions: versions as unknown as State['versions'], members: members.map((x) => clean<Member>(x)), ready: true })
+      set({ marriages: tidy(marriages), studies: tidy(studies), jobs: tidy(jobs), photos: tidy(photos), knows: tidy(knows), posts: tidy<Post>(posts).reverse(), lessons: tidy(lessons), learners: tidy<Learner>(learners).reverse(), links: tidy(links), people: people.map((x) => ({ ...toPerson(x), ...touch.get(x.id as string) })), requests: tidy<Ask>(requests).reverse(), stores: tidy(stores), tournaments: tidy<Tournament>(tournaments).reverse(), scores: tidy(scores), cert_designs: tidy(cert_designs), certificates: tidy<Certificate>(certificates).reverse(), notices: tidy<Notice>(notices).reverse(), honours: tidy<Honour>(honours).reverse(), voices: tidy<Voice>(voices).reverse(), wives: tidy<Wife>(wives), questions: questions.map((x) => clean<Question>(x)), changes: changes.map((x) => clean<Change>(x)).reverse(), gatherings: g.map((x) => ({ ...(x as unknown as Gathering), coming: r.filter((y) => y.gathering === x.id).map((y) => y.user_id as string) })), log: log as unknown as LogRow[], versions: versions as unknown as State['versions'], members: members.map((x) => clean<Member>(x)), ready: true })
     } catch (e) { console.warn(e); if (!get().ready) set({ access: 'offline' }) }
   },
   signOut: async () => { await db.auth.signOut({ scope: 'local' }); forgetShots(); set({ ...EMPTY, access: 'out' }) },
@@ -136,12 +151,20 @@ export const useStore = create<State>()(persist((set, get) => ({
   },
   decide: async (id, ok) => { const s = get(); if (s.acting) return false; const c = s.changes.find((x) => x.id === id); const y = done(await db.rpc('decide_change', { cid: id, ok })); if (y) { const n = c?.after.name ?? c?.before?.name ?? ''; s.note(`${ok ? 'Approved' : 'Declined'} a change: ${n}`, `An ${ok ? 'amince da' : 'ƙi'} gyara: ${n}`) } await Promise.all([s.loadFamily(), s.loadPublic()]); return y },
   answer: async (id, pick, by) => { const s = get(); if (s.acting) return false; const y = done(await db.from('questions').update({ answer: pick, answer_by: by, answered_at: new Date().toISOString() }).eq('id', id)); await s.loadFamily(); return y },
-  isMe: async (id) => { const s = get(); const y = done(await db.from('members').update({ person_id: id ?? null }).eq('user_id', s.uid!)); if (y) await s.enter(); return y },
+  saveStore: async (x) => { const s = get(); if (s.acting) return false; const y = done(await db.from('house_stores').upsert({ house: x.house, cloud: x.cloud || null, preset: x.preset || null, folder: x.folder || null, drive: x.drive || null, tested: x.tested, updated_at: new Date().toISOString() })); if (y) set({ stores: [...get().stores.filter((z) => z.house !== x.house), x] }); return y },
+  score: async (tournament, points, right_n) => { const s = get(); if (s.acting) return false; const has = s.scores.some((x) => x.tournament === tournament && x.user_id === s.uid); const y = done(has ? await db.from('scores').update({ points, right_n }).eq('tournament', tournament).eq('user_id', s.uid!) : await db.from('scores').insert({ tournament, points, right_n })); if (y) { const { data } = await db.from('scores').select('*').eq('tournament', tournament); if (data) set({ scores: [...get().scores.filter((x) => x.tournament !== tournament), ...data.map((x) => clean<Score>(x))] }) } return y },
+  setFront: async (x, on, src) => { const s = get(); if (s.acting) return false; const y = done(on ? await db.from('front_photos').upsert({ photo: x.id, src, w: x.w ?? null, h: x.h ?? null, en: x.caption || x.event, ha: '', ord: s.front.length }) : await db.from('front_photos').delete().eq('photo', x.id)); if (y) await s.loadPublic(); return y },
+  /* Points, tournament places, hellos and notices from others appear without reloading. */
+  live: () => {
+    const put = (t: 'learners' | 'scores' | 'knows' | 'notices', k: (x: Row) => string) => (e: { eventType: string; new: Row; old: Row }) => set((s) => { const row = e.eventType === 'DELETE' ? e.old : e.new, l = s[t] as unknown as Row[], rest = l.filter((x) => k(x) !== k(row)); return { [t]: e.eventType === 'DELETE' ? rest : t === 'notices' ? [clean(row), ...rest] : [...rest, clean(row)] } as never })
+    const c = db.channel('family').on('postgres_changes', { event: '*', schema: 'public', table: 'learners' }, put('learners', (x) => x.user_id as string) as never).on('postgres_changes', { event: '*', schema: 'public', table: 'scores' }, put('scores', (x) => `${x.tournament}${x.user_id}`) as never).on('postgres_changes', { event: '*', schema: 'public', table: 'knows' }, put('knows', (x) => `${x.user_id}${x.person}`) as never).on('postgres_changes', { event: '*', schema: 'public', table: 'notices' }, put('notices', (x) => x.id as string) as never).subscribe(); return () => { void db.removeChannel(c) }
+  },
   bringBack: async (id) => { const y = done(await db.from('people').update({ removed: false }).eq('id', id)); await Promise.all([get().loadFamily(), get().loadPublic()]); return y },
   bringIn: async (edits, added) => {
     const s = get(); if (s.acting) return false; const before = s.people.filter((p) => edits[p.id])
     if (!done(await db.from('people').upsert([...before.map((p) => toRow({ ...p, ...edits[p.id] })), ...added.map(toRow)].map((r) => ({ added: false, removed: false, ...r }))))) return false
-    set({ undo: { before, added: added.map((p) => p.id) } }); s.note(`Imported ${before.length + added.length} changes`, `An shigo da gyara ${before.length + added.length}`); await Promise.all([s.loadFamily(), s.loadPublic()]); return true
+    set({ undo: { before, added: added.map((p) => p.id) } }); const call = [...Object.entries(edits).map(([id, e]) => ({ person: id, ...('phone' in e ? { phone: e.phone ?? null } : {}), ...('email' in e ? { email: e.email ?? null } : {}) })), ...added.filter((p) => p.phone || p.email).map((p) => ({ person: p.id, phone: p.phone ?? null, email: p.email ?? null }))].filter((x) => Object.keys(x).length > 1); if (call.length && !done(await db.rpc('bring_contacts', { rows: call }))) return false
+    s.note(`Imported ${before.length + added.length} changes`, `An shigo da gyara ${before.length + added.length}`); await Promise.all([s.loadFamily(), s.loadPublic()]); return true
   },
   undoImport: async () => { const { undo, loadFamily, loadPublic } = get(); if (!undo) return false; if (undo.before.length && !done(await db.from('people').upsert(undo.before.map((p) => ({ added: false, removed: false, ...toRow(p) }))))) return false; if (undo.added.length && !done(await db.from('people').delete().in('id', undo.added))) return false; set({ undo: undefined }); await Promise.all([loadFamily(), loadPublic()]); return true },
   /* The admin may write to a record directly. Everyone else goes through propose(). */
@@ -158,22 +181,22 @@ export const useStore = create<State>()(persist((set, get) => ({
   savePerson: async (id, p) => {
     const s = get(); if (s.acting) return false; const { order, noteHa, ...rest } = p; const patch: Row = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v ?? null])); if ('order' in p) patch.ord = order; if ('noteHa' in p) patch.note_ha = noteHa ?? null
     if (!done(await db.rpc('save_person', { pid: id, patch }))) return false
-    const { data } = await db.from('people').select('*').eq('id', id).maybeSingle(); if (data) set({ people: get().people.map((x) => (x.id === id ? toPerson(data) : x)) }); return true
+    const { data } = await db.from('people').select('*').eq('id', id).maybeSingle(); const c = (await db.from('contacts').select('phone,email,share').eq('person', id).maybeSingle()).data; if (data) set({ people: get().people.map((x) => (x.id === id ? { ...toPerson(data), ...(c ? clean<Partial<Person>>(c) : {}) } : x)) }); return true
   },
   putRow: async (t, row) => {
     if (get().acting) return false; const v: Row = Object.fromEntries(Object.entries(row).map(([k, x]) => [k, x ?? null])); const id = v.id as string | undefined; delete v.id
     const { data, error } = await (id ? db.from(t).update(v).eq('id', id) : db.from(t).insert(v)).select('*').maybeSingle(); if (error || !data) { console.warn(error); return false }
-    const l = get()[t] as { id: string }[], x = clean<{ id: string }>(data); set({ [t]: id ? l.map((y) => (y.id === id ? x : y)) : t === 'posts' ? [x, ...l] : [...l, x] } as never); return x.id
+    const l = get()[t] as { id: string }[], x = clean<{ id: string }>(data); set({ [t]: id ? l.map((y) => (y.id === id ? x : y)) : ['posts', 'requests', 'tournaments', 'certificates', 'notices', 'honours', 'voices'].includes(t) ? [x, ...l] : [...l, x] } as never); return x.id
   },
   dropRow: async (t, id) => { if (get().acting) return false; const { data, error } = await db.from(t).delete().eq('id', id).select('id'); if (error || !data.length) return false; set({ [t]: (get()[t] as { id: string }[]).filter((x) => x.id !== id) } as never); return true },
   know: async (person, state) => { const s = get(); if (s.acting) return false; const y = done(state ? await db.from('knows').upsert({ user_id: s.uid, person, state }) : await db.from('knows').delete().eq('person', person).eq('user_id', s.uid!)); if (y) { const rest = get().knows.filter((k) => !(k.person === person && k.user_id === s.uid)); set({ knows: state ? [...rest, { user_id: s.uid!, person, state, who: s.name ?? '', at: new Date().toISOString() }] : rest }) } return y },
-  learnt: async (p) => { const s = get(); if (s.acting) return false; const y = done(await db.from('learners').upsert({ user_id: s.uid, ...p })); if (y) set({ learners: [...get().learners.filter((x) => x.user_id !== s.uid), { user_id: s.uid!, who: s.name ?? '', person: s.meOk ? s.me : undefined, ...p }].sort((a, b) => b.xp - a.xp) }); return y },
+  learnt: async (p) => { const s = get(); if (s.acting) return false; const { data, error } = await db.from('learners').upsert({ user_id: s.uid, ...p }).select('*').single(); if (error) { console.warn(error); return false } set({ learners: [...get().learners.filter((x) => x.user_id !== s.uid), clean<Learner>(data)].sort((a, b) => b.xp - a.xp) }); return true },
   confirm: async (uid, person) => { const y = done(await db.rpc('confirm_person', { uid, pid: person ?? null })); await get().loadFamily(); return y },
   addGathering: async (g) => { const y = done(await db.from('gatherings').insert(g)); await get().loadFamily(); return y },
   dropGathering: async (id) => { const y = done(await db.from('gatherings').delete().eq('id', id)); await get().loadFamily(); return y },
   coming: async (id, yes) => { const y = done(yes ? await db.from('rsvps').insert({ gathering: id }) : await db.from('rsvps').delete().eq('gathering', id).eq('user_id', get().uid!)); await get().loadFamily(); return y },
 /* Only the look and personal settings stay on the device. Family records never do, because phones are shared. */
-}), { name: 'bugaje.hub.v2', merge: (p, c) => { const o = (p ?? {}) as Partial<State>; return { ...c, ...o, design: { ...DEFAULT, ...o.design }, draft: { ...DEFAULT, ...o.draft } } }, partialize: (s) => ({ lang: s.lang, design: s.design, draft: s.draft, pub: s.pub, voice: s.voice, rate: s.rate, useOwn: s.useOwn, learned: s.learned, heard: s.heard, themeOwn: s.themeOwn, maps: s.maps, view3: s.view3, house3: s.house3, finds: s.finds }) as State }))
+}), { name: 'bugaje.hub.v2', merge: (p, c) => { const o = (p ?? {}) as Partial<State>; return { ...c, ...o, design: whole(o.design), draft: whole(o.draft) } }, partialize: (s) => ({ lang: s.lang, design: s.design, draft: s.draft, pub: s.pub, voice: s.voice, rate: s.rate, useOwn: s.useOwn, learned: s.learned, heard: s.heard, themeOwn: s.themeOwn, maps: s.maps, view3: s.view3, house3: s.house3, finds: s.finds }) as State }))
 
 localStorage.removeItem('bugaje.home.v1')
 window.addEventListener('storage', (e) => { if (e.key === 'bugaje.hub.v2') void useStore.persist.rehydrate() })

@@ -1,5 +1,5 @@
 """The buildings, trees and small things of the 3D town, modelled in Blender.
-Run:  Blender -b -P tools/blender/models.py -- public/models/town.mdl town.blend
+Run:  Blender -b -P tools/blender/models.py -- public/models/town.mdl town.blend   (writes story.mdl beside it)
 Every model is one mesh with painted corners. Soft shadow is baked into the paint; the paint's alpha says how much a face shines at night (0 = lamp, 1 = wall)."""
 import bpy, bmesh, math, random, sys
 from mathutils import Vector, Matrix, noise
@@ -259,12 +259,87 @@ def small():
 random.seed(7)
 for f in (hut, compound, house, merchant, villa, mosque, gobarau, gate, trees, small): f()
 tower('tower', 11, 2.5); tower('spire', 17, 2.4, .9, 'dome')
+
+# ---- People, animals and things for the story. Nobody here is a portrait: figures have no faces. ----
+INDIGO, CREAM, SKIN, RED, GREEN, HAY = '#26407f', '#f3ead8', '#6b432c', '#a8402c', '#2c6b4a', '#d2b167'
+def robe(m, x, y, h=1.0, col=WHITE, head='turban', lean=0, trim=GOLD):
+    """A standing figure in a wide gown."""
+    m.ring(x, y, [(.34 * h, 0), (.33 * h, .12 * h), (.27 * h, .7 * h), (.25 * h, 1.05 * h), (.3 * h, 1.28 * h), (.16 * h, 1.45 * h), (.07 * h, 1.5 * h)], col, 12, jitter=.03, wob=.06)
+    for a in (-1, 1): m.limb((x + a * .24 * h, y, 1.32 * h), (x + a * .36 * h, y - .12 * h - lean, .86 * h), .11 * h, .15 * h, col, 7); m.blob(x + a * .37 * h, y - .15 * h - lean, .82 * h, .06 * h, SKIN, 1, 0, 1)
+    m.ring(x, y - .2 * h, [(.06 * h, .95 * h), (.09 * h, 1.2 * h)], trim, 6); m.blob(x, y, 1.62 * h, .135 * h, SKIN, 1.1, 0, 2)
+    if head == 'turban': m.ring(x, y, [(.15 * h, 1.63 * h), (.2 * h, 1.7 * h), (.18 * h, 1.8 * h), (.09 * h, 1.87 * h), (.01, 1.89 * h)], CREAM, 12); m.ring(x, y, [(.15 * h, 1.46 * h), (.15 * h, 1.56 * h)], CREAM, 10)
+    elif head == 'cap': m.ring(x, y, [(.14 * h, 1.66 * h), (.145 * h, 1.84 * h), (.12 * h, 1.86 * h)], trim, 12)
+    elif head == 'veil': m.ring(x, y + .02, [(.3 * h, 1.05 * h), (.26 * h, 1.3 * h), (.18 * h, 1.55 * h), (.17 * h, 1.72 * h), (.06 * h, 1.8 * h)], trim, 12)
+def seated(m, x, y, col=WHITE, head='cap', slate=True, rot=0, k=1):
+    old = m.at; m.at = old @ Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rot, 4, 'Z') @ Matrix.Scale(k, 4); m.ring(0, 0, [(.42, 0), (.44, .1), (.3, .26), (.22, .5), (.24, .68), (.13, .82), (.06, .86)], col, 12, jitter=.03, wob=.08); m.blob(0, 0, .98, .13, SKIN, 1.1, 0, 2)
+    m.ring(0, 0, [(.14, 1.02), (.145, 1.16), (.1, 1.18)] if head == 'cap' else [(.15, 1.0), (.2, 1.07), (.17, 1.17), (.02, 1.25)], RED if head == 'cap' else CREAM, 12)
+    for a in (-1, 1): m.limb((a * .2, 0, .66), (a * .16, -.3, .42), .08, .07, col, 6)
+    if slate: m.at = m.at @ Matrix.Translation((0, -.38, .36)) @ Matrix.Rotation(-.5, 4, 'X'); m.box(0, 0, 0, .34, .035, .42, '#8a5a33', bevel=.01); m.ring(0, 0, [(.05, .42), (.07, .5), (.02, .55)], '#8a5a33', 7); [m.box(0, -.022, .08 + i * .07, .24, .01, .018, '#2a1a10') for i in range(4)]
+    m.at = old
+def beast(m, kind, rider=False):
+    """Horse, camel or cow, standing in a walking step and looking along -Y."""
+    hide = {'horse': '#7a4a2a', 'camel': '#c79d66', 'cow': '#e9dfcf'}[kind]; L = {'horse': 1.0, 'camel': 1.45, 'cow': .78}[kind]; n = 9
+    m.limb((0, .72, L + .06), (0, -.1, L + .02), .25, .31, hide, n); m.limb((0, -.1, L + .02), (0, -.72, L + .1), .31, .24, hide, n); m.blob(0, .72, L + .06, .27, hide, 1, .05); m.blob(0, -.7, L + .08, .26, hide, 1, .05)
+    for a, b, sw in ((-1, .68, .18), (1, .68, -.14), (-1, -.62, -.2), (1, -.62, .16)): kn = (a * .15, b + sw * .5, L * .48); m.limb((a * .13, b, L), kn, .13, .075, hide, 7); m.limb(kn, (a * .15, b + sw, .05), .07, .05, hide, 7); m.ring(a * .15, b + sw, [(.07, 0), (.06, .1)], '#2c1c12', 7)
+    if kind == 'horse':
+        m.limb((0, -.74, L + .16), (0, -1.14, L + .68), .2, .12, hide, n); m.limb((0, -1.08, L + .72), (0, -1.5, L + .48), .135, .075, hide, n); [m.ring(a * .07, -1.06, [(.035, L + .78), (.005, L + .96)], hide, 5) for a in (-1, 1)]
+        for i in range(7): t = i / 6; m.blob(0, -.72 - t * .36, L + .36 + t * .48, .085, '#2b1a12', 1.3, .2, 1)
+        m.limb((0, .96, L + .18), (0, 1.16, L - .5), .07, .03, '#2b1a12', 6, .1)
+        m.box(0, .02, L + .24, .62, .72, .1, RED, bevel=.03); m.box(0, .02, L + .31, .4, .5, .12, GOLD, bevel=.04); [m.box(a * .33, .02, L - .22, .03, .66, .5, RED) for a in (-1, 1)]; [m.box(a * .345, .02, L - .22, .02, .6, .05, GOLD) for a in (-1, 1)]; m.ring(0, -1.3, [(.118, L + .55), (.12, L + .6)], RED, 8)
+    elif kind == 'camel':
+        m.ring(0, .05, [(.34, L + .18), (.27, L + .42), (.12, L + .6), (.02, L + .66)], hide, 10); m.limb((0, -.74, L + .06), (0, -1.15, L + .02), .17, .13, hide, n); m.limb((0, -1.12, L), (0, -1.38, L + .68), .13, .09, hide, n); m.limb((0, -1.34, L + .7), (0, -1.72, L + .62), .11, .07, hide, n); [m.ring(a * .07, -1.34, [(.03, L + .76), (.005, L + .87)], hide, 5) for a in (-1, 1)]; m.limb((0, .94, L + .1), (0, 1.04, L - .45), .04, .02, hide, 5)
+        for a in (-1, 1): m.box(a * .38, .05, L - .22, .2, .7, .5, '#8b5a34', bevel=.07); m.box(a * .485, .05, L - .1, .02, .5, .1, RED)
+    else:
+        m.limb((0, -.74, L + .12), (0, -1.08, L + .26), .18, .13, hide, n); m.limb((0, -1.04, L + .3), (0, -1.34, L + .12), .13, .09, hide, n); m.blob(0, -.52, L + .38, .17, hide, .9, .05); m.limb((0, .94, L + .16), (0, 1.02, L - .5), .035, .025, hide, 5)
+        for a in (-1, 1): m.limb((a * .09, -1.06, L + .38), (a * .42, -1.1, L + .66), .045, .032, '#4a3a2c', 6); m.limb((a * .42, -1.1, L + .66), (a * .3, -1.16, L + 1.02), .032, .008, '#4a3a2c', 6); m.limb((a * .1, -1.03, L + .28), (a * .28, -1.0, L + .2), .05, .02, hide, 5)
+        for x, y, z, r in ((.2, .3, L + .12, .15), (-.21, -.2, L + .06, .17), (.18, -.5, L, .12)): m.blob(x, y, z, r, '#7a4a2f', 1, .1, 1)
+    if rider:
+        z = L + .36; m.ring(0, .02, [(.33, z - .1), (.3, z + .1), (.22, z + .4), (.25, z + .62), (.13, z + .78), (.06, z + .82)], INDIGO, 12, jitter=.03, wob=.06); m.blob(0, .02, z + .94, .13, SKIN, 1.1, 0, 2); m.ring(0, .02, [(.15, z + .95), (.2, z + 1.02), (.18, z + 1.12), (.02, z + 1.2)], CREAM, 12); m.ring(0, .02, [(.145, z + .78), (.15, z + .88)], CREAM, 10)
+        for a in (-1, 1): m.limb((a * .22, .02, z + .62), (a * .13, -.42, z + .22), .09, .07, INDIGO, 7); m.limb((a * .2, -.02, z + .05), (a * .36, -.16, z - .52), .12, .07, CREAM, 7); m.blob(a * .37, -.22, z - .58, .07, '#6b3a1e', .7, 0, 1)
+        m.limb((0, -.45, z + .2), (0, -1.28, L + .6), .012, .012, '#2b1a12', 4)
+def canoe(m):
+    """A dug-out boat as used on the lakes of the north."""
+    pts = [(-1.9, .04, .42), (-1.5, .3, .26), (-.8, .42, .2), (0, .45, .18), (.8, .42, .2), (1.5, .3, .26), (1.9, .04, .42)]; rows = []
+    for y, w, lo in pts: rows.append([m.b.verts.new(m.at @ Vector(p)) for p in ((-w, y, .46 if abs(y) < 1.6 else .56), (-w * .75, y, lo), (0, y, lo - .12), (w * .75, y, lo), (w, y, .46 if abs(y) < 1.6 else .56), (w * .86, y, .46 if abs(y) < 1.6 else .56), (0, y, lo + .04), (-w * .86, y, .46 if abs(y) < 1.6 else .56))])
+    for i in range(len(rows) - 1): m.paint([m.b.faces.new((rows[i][j], rows[i][(j + 1) % 8], rows[i + 1][(j + 1) % 8], rows[i + 1][j])) for j in range(8)], '#5b3820', 0, .1)
+    for y in (-.9, .2): m.box(0, y, .36, .72, .14, .04, '#8a5a33')
+def figures():
+    m = M(); robe(m, 0, 0, 1, CREAM); done('man', m, .5); m = M(); robe(m, 0, 0, .98, INDIGO, 'cap', trim=RED); done('man2', m, .5); m = M(); robe(m, 0, 0, .94, GREEN, 'veil', trim='#c77b2c'); m.ring(0, 0, [(.1, 1.72), (.24, 1.82), (.27, 1.95), (.25, 1.96), (.2, 1.86)], HAY, 12); done('woman', m, .5)
+    m = M(); robe(m, 0, 0, .68, '#d9e0ea', 'cap', trim=RED); done('child', m, .5); m = M(); seated(m, 0, 0); done('pupil', m, .5); m = M(); seated(m, 0, 0, INDIGO, 'turban', False, k=1.2); m.box(0, .1, 0, 1.5, 1.2, .03, RED); m.box(0, .1, .005, 1.3, 1.0, .03, '#d8a24a'); done('teacher', m, .5)
+    for k in ('horse', 'camel', 'cow'): m = M(); beast(m, k); done(k, m, .55)
+    m = M(); beast(m, 'horse', True); done('rider', m, .5)
+    m = M(); canoe(m); done('canoe', m, .5)
+    m = M(); canoe(m); m.at = Matrix.Translation((0, 1.0, .22)); robe(m, 0, 0, .9, CREAM, 'cap', trim=INDIGO); m.at = Matrix(); m.limb((.33, .86, 2.5), (.42, .5, -.1), .025, .025, '#8a5a33', 5); m.at = Matrix.Translation((0, -.75, .22)); seated(m, 0, 0, '#a7552e', 'cap', False); m.at = Matrix(); m.limb((.16, -1.05, .66), (.1, -2.7, 1.55), .022, .008, HAY, 5); m.limb((.1, -2.7, 1.55), (.1, -2.75, .05), .005, .005, WHITE, 3); [m.blob(.02 + i * .1, .2, .38, .06, '#aebcc8', .6, .2, 1) for i in range(3)]; done('boat', m, .5)
+    m = M(); robe(m, 0, 0, .95, '#a7552e', 'cap', lean=.1, trim=CREAM); m.limb((.36, -.26, .82), (.3, -2.2, 2.1), .025, .008, HAY, 5); m.limb((.3, -2.2, 2.1), (.3, -2.5, 0), .005, .005, WHITE, 3); m.ring(-.55, .1, [(.16, 0), (.22, .18), (.19, .3)], HAY, 10); done('fisher', m, .5)
+def things():
+    m = M(); m.box(0, 0, 0, 7.4, 10, .12, '#12183d', bevel=.04); m.box(.06, 0, .12, 7.1, 9.6, .8, '#efe3c8', bevel=.03, jitter=.02); [m.box(.06, 0, .18 + i * .12, 7.14, 9.64, .02, '#cdbb94', jitter=.02) for i in range(6)]; m.ring(-3.72, 0, [(.01, 0)], GOLD, 3); m.box(-3.68, 0, 0, .3, 10, 1.04, '#12183d', bevel=.08); done('book', m, .4)
+    m = M(); m.box(3.7, 0, 0, 7.4, 10, .12, '#12183d', bevel=.04, cuts=3); [m.box(3.7, y, .1, 6.6, .07, .04, GOLD) for y in (-4.55, 4.55)]; [m.box(x, 0, .1, .07, 9.1, .04, GOLD) for x in (.42, 6.98)]; old = m.at; m.at = Matrix.Translation((3.7, .8, .14)) @ Matrix.Rotation(-math.pi / 2, 4, 'X'); knot(m, 0, 0, 0, 1.5, col=GOLD); m.at = old; [m.box(3.7, -2.5 - i * .5, .11, 3.6 - i * 1.1, .14, .03, GOLD) for i in range(2)]; done('cover', m, .3)
+    m = M(); [m.box(x, 0, 0, .62, .7, 4.3, MUD, bevel=.1, taper=.94, cuts=2) for x in (-1.75, 1.75)]; m.box(0, 0, 3.55, 4.2, .74, 1.0, MUDL, bevel=.12, cuts=2); zigzag(m, 0, -.42, 4.0, 3.2, 15, .2); [knot(m, x, -.4, 2.3, .24) for x in (-1.75, 1.75)]; [m.horn(x, 0, 4.5, .9 if x else 1.2, .17, WHITE) for x in (-1.75, 0, 1.75)]; [m.box(x, -.42, 2.85, .14, .14, .3, LAMP, .95) for x in (-1.5, 1.5)]; done('doorway', m, .6)
+    m = M(); m.box(.7, 0, 0, 1.4, .12, 3.5, WOOD, jitter=.1); [m.box(.18 + i * .26, -.07, .03, .22, .03, 3.44, '#6b4022', jitter=.12) for i in range(5)]; [m.box(.7, -.1, .4 + i * .85, 1.34, .04, .11, GOLD) for i in range(4)]; [m.blob(.16 + i * .27, -.14, .455 + j * .85, .04, GOLD, 1, 0, 1) for i in range(5) for j in range(4)]; m.ring(1.2, -.18, [(.1, 1.6), (.1, 1.66)], GOLD, 10); done('leaf', m, .5)
+    m = M(); [m.limb((math.cos(a) * .5, math.sin(a) * .5, .06), (math.cos(a + 2.6) * .2, math.sin(a + 2.6) * .2, .26), .06, .05, '#3a2417', 6) for a in (0, 1.25, 2.5, 3.75, 5)]; [m.ring(math.cos(i * 2.1) * .1, math.sin(i * 2.1) * .1, [(.16, .12), (.2, .3), (.1, .62), (.01, .95 - i * .1)], ['#ffb347', '#ff8a3c', '#ffd98a'][i], 7, glow=1, wob=.2) for i in range(3)]; done('fire', m, .2)
+    m = M(); rnd = random.Random(3)
+    for i in range(22): a = rnd.random() * math.tau; r = rnd.random() * .5; h = .7 + rnd.random() * .7; m.limb((math.cos(a) * r, math.sin(a) * r, 0), (math.cos(a) * r * 1.5, math.sin(a) * r * 1.5, h), .022, .008, LEAF if i % 2 else HAY, 4)
+    done('reeds', m, .5)
+    m = M()
+    for i in range(3):
+        for j in range(4): x, y = -1.2 + i * 1.2, -1.35 + j * .9; m.limb((x, y, 0), (x + .04, y, 1.5), .035, .02, LEAF2, 5); [m.limb((x, y, .5 + k * .28), (x + math.cos(k * 2.3 + i) * .46, y + math.sin(k * 2.3 + i) * .46, .62 + k * .25), .035, .006, LEAF, 4, .16) for k in range(4)]; m.ring(x + .04, y, [(.05, 1.45), (.07, 1.7), (.02, 1.95)], '#b8742f', 6)
+    done('crop', m, .5)
+    m = M(); m.box(0, 0, 0, 15, 1.7, 1.5, '#a39784', bevel=.2, taper=.94, cuts=5); m.box(0, 0, 1.45, 14.3, 1.1, .16, CONC)
+    for i in range(15): m.box(-6.9 + i * .985, -.5, 1.58, .06, .06, .36, STEEL); m.box(-6.9 + i * .985, .5, 1.58, .06, .06, .36, STEEL)
+    for y in (-.5, .5): m.box(0, y, 1.9, 13.9, .05, .05, STEEL)
+    for i in range(4): m.box(-1.35 + i * .9, -.1, 0, .18, 2.3, 1.85, CONC, bevel=.04)
+    for i in range(3): m.box(-.9 + i * .9, .45, .2, .7, .1, 1.1, '#54687a'); m.box(-.9 + i * .9, .98, .02, .66, .3, .9, '#cfe4ee', .12, taper=.8)
+    done('dam', m, .5)
+    m = M(); m.ring(0, 0, [(9, 0, '#7c6a45'), (7.6, 1.2, '#86714a'), (5.6, 2.9, '#927a52'), (3.2, 4.4, '#8a734d'), (1.2, 5.0, '#a08a60'), (.01, 5.2, '#a08a60')], '#8a734d', 18, wob=.5, smooth=False, jitter=.1); [m.blob(math.cos(i * 1.9) * (4 + i % 3), math.sin(i * 1.9) * (4 + i % 3), 2.4 - (i % 3) * .5, .6 + .2 * (i % 2), '#8f8474', .8, .4, 1) for i in range(9)]; done('hill', m, .5)
+figures(); things()
+TOWN = ('boat', 'rider', 'fisher', 'dam', 'reeds', 'cow'); STORY = ('man', 'man2', 'woman', 'child', 'pupil', 'teacher', 'horse', 'camel', 'canoe', 'book', 'cover', 'doorway', 'leaf', 'fire', 'crop', 'hill')
 for i, o in enumerate(bpy.data.objects): o.location = (0, 0, 0)
-def pack(path):
+def pack(path, pick):
     """One small file for the web: a line of JSON saying where each model is, then corners of 14 bytes (place, direction, paint)."""
     import struct, json, gzip
     head, blob = {}, bytearray()
     for o in bpy.data.objects:
+        if not pick(o.name): continue
         me = o.data; me.calc_normals_split(); me.calc_loop_triangles(); col = me.color_attributes['Col'].data; k = 32000 / max(abs(c) for v in me.vertices for c in v.co); seen, verts, idx = {}, bytearray(), []
         for tri in me.loop_triangles:
             for l in tri.loops:
@@ -274,7 +349,8 @@ def pack(path):
                 idx.append(seen[b])
         head[o.name] = [len(blob), len(seen), len(idx), 1 / k]; blob += verts + b'\0' * (-len(verts) % 4) + struct.pack(f'<{len(idx)}H', *idx); blob += b'\0' * (-len(blob) % 4)
     h = json.dumps(head).encode(); h += b' ' * (-len(h) % 4); open(path, 'wb').write(gzip.compress(struct.pack('<I', len(h)) + h + bytes(blob), 9, mtime=0)); print('packed', len(blob) // 1024, 'KB')
-pack(OUT)
+pack(OUT, lambda n: n not in STORY)
+pack(OUT.replace('town', 'story'), lambda n: n in STORY)
 if BLEND:
     x = 0
     for o in bpy.data.objects: o.location.x = x + o.dimensions.x / 2; x += o.dimensions.x + 1.5

@@ -1,5 +1,6 @@
 import { motion, motionValue, useInView, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { useRef, type ReactNode, type RefObject } from 'react'
+import { useAlive } from './Air'
 import { useStill } from './kit'
 /* Movement that belongs to the page's own scroll. The wheel moves in steps; the spring turns those steps into one motion. */
 const DONE = motionValue(1)
@@ -7,9 +8,9 @@ export function useGlide(ref: RefObject<HTMLElement | null>, offset: [string, st
   const still = useStill(); const { scrollYProgress } = useScroll({ target: ref as RefObject<HTMLElement>, offset: offset as never }); const s = useSpring(scrollYProgress, { stiffness: 110, damping: 28, mass: 0.32, restDelta: 0.0001 }); return still ? DONE : s
 }
 /** A tall section whose content stays on screen while the page scrolls through it. */
-export function Pin({ length, className = '', children, label }: { length: number; className?: string; children: (p: MotionValue<number>) => ReactNode; label?: string }) {
-  const r = useRef<HTMLElement>(null); const still = useStill(); const p = useGlide(r)
-  return <section ref={r} className={`pinned ${className}`} style={{ height: still ? '100dvh' : `${length}vh` }} aria-label={label}><div className="pin">{children(p)}</div></section>
+export function Pin({ length, className = '', children, label, lean = 0 }: { length: number; className?: string; /** The second value is the same scroll with a life of its own, for the pictures. Words keep to the first. */ children: (p: MotionValue<number>, alive: MotionValue<number>) => ReactNode; label?: string; /** How far the scene leans forward by itself while nobody scrolls. */ lean?: number }) {
+  const r = useRef<HTMLElement>(null); const still = useStill(); const p = useGlide(r); const q = useAlive(p, lean, r)
+  return <section ref={r} className={`pinned ${className}`} style={{ height: still ? '100dvh' : `${length}vh` }} aria-label={label}><div className="pin">{children(p, q)}</div></section>
 }
 /** Shown between two points of the scroll, with a short way in and out. */
 export function Beat({ p, from, to, children, className, y = 46, hold }: { p: MotionValue<number>; from: number; to: number; children: ReactNode; className?: string; y?: number; hold?: boolean }) {

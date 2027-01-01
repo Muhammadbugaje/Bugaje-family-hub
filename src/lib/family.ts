@@ -2,7 +2,7 @@ export type Sex = 'm' | 'f'
 export interface Person {
   id: string; name: string; byname?: string; sex?: Sex; born?: number; died?: number
   gen: number; house?: number; parent?: string; mother?: string; page: number; order: number
-  note?: string; noteHa?: string; photo?: string; removed?: boolean; phone?: string; place?: string; work?: string; added?: boolean
+  note?: string; noteHa?: string; photo?: string; removed?: boolean; phone?: string; /** The family may see the phone number and email. */ share?: boolean; place?: string; work?: string; added?: boolean
   surname?: string; kids_surname?: string; spouse?: string
   born_on?: string; died_on?: string; birth_place?: string; marital?: Marital; /** Which of the parent's marriages this child is from. */ marriage?: string
   interests?: string[]; open_to?: string[]; about?: string; email?: string; cv?: string

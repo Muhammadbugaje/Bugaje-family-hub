@@ -1,4 +1,5 @@
 /* Everything on the public site that is a list. The admin can change each one in Settings; these are the starting versions. */
+import { FILM } from './film'
 export interface Moment { y: string; en: string; ha: string; pic?: string; big?: boolean }
 export interface Office { name: string; from: number; to: number; us?: boolean; id?: string }
 export interface Place { id: string; en: string; ha: string; lat?: number; lng?: number; q?: string; zoom: number; kind: 'family' | 'history'; more_en: string; more_ha: string; chapter?: string }
@@ -6,7 +7,9 @@ export interface Photo { src: string; en: string; ha: string; by?: string; c: nu
 export interface NavItem { to: string; en: string; ha: string; off?: boolean }
 export interface Rel { id: string; up?: string; name: string; en?: string; ha?: string; years?: string; photo?: string; main?: boolean }
 export interface Spot { en: string; ha: string; x: number; y: number; more_en: string; more_ha: string }
-export interface Lists { line: Moment[]; magajis: Office[]; sarkis: Office[]; places: Place[]; photos: Photo[]; nav: NavItem[]; kin: Rel[]; spots: Spot[] }
+/** One stop on the long walk through the story: which scene stands there, the hour of the day, the words, and perhaps an old picture or map. */
+export interface Stop { id: string; scene: string; light: string; year?: string; en: string; ha: string; more_en: string; more_ha: string; pic?: string; by?: string; url?: string; chapter?: string; off?: boolean }
+export interface Lists { film: Stop[]; line: Moment[]; magajis: Office[]; sarkis: Office[]; places: Place[]; photos: Photo[]; nav: NavItem[]; kin: Rel[]; spots: Spot[] }
 
 const NAV: NavItem[] = [{ to: '/story', en: 'Story', ha: 'Tarihi' }, { to: '/history', en: 'History', ha: 'Sarauta' }, { to: '/map', en: 'Places', ha: 'Wurare' }, { to: '/town', en: 'Town', ha: 'Gari' }, { to: '/houses', en: 'Houses', ha: 'Gidaje' }, { to: '/photos', en: 'Photos', ha: 'Hotuna' }, { to: '/book', en: 'The book', ha: 'Littafi' }]
 const LINE: Moment[] = [
@@ -48,6 +51,7 @@ const PLACES: Place[] = [
   { id: 'dutsinma', en: 'Dutsin-Ma', ha: 'Dutsin-Ma', lat: 12.40675, lng: 7.52729, zoom: 12, kind: 'history', chapter: 'flags', more_en: 'The home of Malam Na-Alhaji, the eldest of the three.', more_ha: 'Garin Malam Na-Alhaji, babba a cikin su ukun.' },
 ]
 const SPOTS: Spot[] = [
+  { en: 'The dam', ha: 'Dam', x: 86, y: 74, more_en: 'The north gate of the old town looked towards the dam. Muhammadu ɗan Giɗaɗo used to cross it by boat, people came to fish in it, and the gardens beside it were known far around.', more_ha: 'Ƙofar arewa ta tsohon garin tana kallon dam. Muhammadu ɗan Giɗaɗo yakan hau jirgin ruwa a cikinsa, mutane suna zuwa su kama kifi, kuma lambunan da ke gefensa sun shahara.' },
   { en: 'Doka Hill', ha: 'Tsaunin Doka', x: 72, y: 57, more_en: 'It stands over the town. People say Buga, who founded Bugaje, is buried below it to the west, in a long grave ringed with stones that people still visit.', more_ha: 'Yana kallon garin. Ana cewa kabarin Buga, wanda ya kafa Bugaje, yana ƙasan tsaunin daga yamma, an kewaye shi da duwatsu, kuma har yanzu mutane na ziyara.' },
   { en: 'The compounds', ha: 'Gidaje', x: 17, y: 76, more_en: 'Everyone knew everyone. In whatever house you entered, you would eat until you were full.', more_ha: 'Kowa ya san kowa, kuma duk inda ka shiga za ka ci ka ƙoshi.' },
   { en: 'The yearly games', ha: 'Wasannin shekara', x: 48, y: 88, more_en: 'Sharo and kalankuwa were held every year, and people came from the villages around and from as far as Niger.', more_ha: 'Ana yin sharo da kalankuwa duk shekara, mutane na zuwa daga ƙauyuka maƙwabta har ma da ƙasar Nijar.' },
@@ -93,7 +97,7 @@ const KIN: Rel[] = [
   { id: 'fari', up: 'shehu', name: 'Alhaji Muhammadu Fari' },
   { id: 'mau', up: 'shehu', name: 'Hajiya Ma’u ’yar Shehu' },
 ]
-export const LISTS: Lists = { line: LINE, magajis: MAGAJIS, sarkis: SARKIS, places: PLACES, photos: PHOTOS, nav: NAV, kin: KIN, spots: SPOTS }
+export const LISTS: Lists = { film: FILM, line: LINE, magajis: MAGAJIS, sarkis: SARKIS, places: PLACES, photos: PHOTOS, nav: NAV, kin: KIN, spots: SPOTS }
 
 /* Where the chapters that go beyond the book come from. */
 export const SOURCES: Record<string, [string, string]> = {
@@ -109,5 +113,6 @@ export const PICS: [string, string, string][] = [
   ['/img/eid1970.jpg', 'Eid, around 1970', 'Sallar Idi, wuraren 1970'], ['/img/dam.jpg', 'At the broken dam', 'Wajen dam da ya fashe'], ['/img/book-cover.jpg', 'Cover of the book', 'Bangon littafin'],
   ['/gate/still.jpg', 'A photograph in place of the moving door', 'Hoto a madadin ƙofa mai motsi'], ['/gate/night.jpg', 'The gate at night', 'Ƙofa da dare'], ['/gate/court.jpg', 'The courtyard at dawn', 'Tsakar gida da asuba'],
   ['/img/gobarau.jpg', 'The Gobarau Minaret', 'Hasumiyar Gobarau'], ['/img/gobarau-tower.jpg', 'Gobarau, the tower', 'Gobarau, hasumiya'], ['/img/kofar-sauri.jpg', 'Kofar Sauri', 'Kofar Sauri'], ['/img/kofar-uku.jpg', 'Kofar Uku', 'Kofar Uku'],
+  ['/img/old/bello-map.webp', 'Sultan Bello’s map of Hausaland', 'Taswirar Sarki Bello ta ƙasar Hausa'], ['/img/old/katsina-map.webp', 'Katsina and Dankama, 1892', 'Katsina da Dankama, 1892'], ['/img/old/bello-letter.webp', 'Sultan Bello’s letter, 1824', 'Wasiƙar Sarki Bello, 1824'], ['/img/old/khalil.webp', 'A law book copied in Kano', 'Littafin fiƙihu da aka kwafa a Kano'], ['/img/old/abdullahi.webp', 'A page by Abdullahi Fodio', 'Shafi na Abdullahi Fodiyo'], ['/img/old/emirs.webp', 'The Emirs of Katsina and Kano, 1930–31', 'Sarakunan Katsina da Kano, 1930–31'],
   ['/img/palace.jpg', 'The Emir’s palace', 'Fadar Sarki'], ['/img/vault.jpg', 'A Hausa vaulted roof', 'Rufin ginin Hausa'], ['/img/sokoto1890.jpg', 'Sokoto in 1890', 'Sakkwato a 1890'],
 ]
