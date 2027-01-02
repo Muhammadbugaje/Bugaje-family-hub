@@ -9,6 +9,7 @@ import { usePlayer, useStory } from '../lib/player'
 import { Btn, LangSwitch, Lens, Mark, Seg, Sheet, useCount, useStill } from '../ui/kit'
 import { Door } from '../ui/Door'
 import { Beat, Drift, Head, Pin, useGlide, Words } from '../ui/scroll'
+import { Ride } from '../ui/ride'
 import { Enter, HEROES } from './heroes'
 import { RouteMap } from './Route'
 const Scene3D = lazy(() => import('../three/Scene3D'))
@@ -122,7 +123,7 @@ export function Site() {
   useEffect(() => { const f = () => { const h = (box.current?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0; let on = heroId !== 'book' && scrollY < h - 70; if (!on) on = [...document.querySelectorAll('.site .night')].some((e) => { const r = e.getBoundingClientRect(); return r.top < 45 && r.bottom > 45 }); setDark(on) }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f) }, [heroId])
   const rail = ['portrait', 'courtyard', 'listen', 'grove'].includes(d.layout)
   const S: Record<SectionId, React.ReactNode> = { story: <Story rail={rail} />, gallery: <Gallery />, numbers: <Numbers d={d} />, timeline: <Timeline />, magajis: <Magajis />, town: <Town />, places: <Places />, giving: <Giving />, houses: <Houses />, photos: <Photos />, book: <Book />, enter: <EnterSec /> }
-  return <div className="site"><Nav dark={dark} /><main ref={box}><Hero d={d} key={heroId} />{d.sections.filter((s) => !d.hidden.includes(s)).map((s) => <div key={s} style={{ display: 'contents' }}>{S[s]}</div>)}</main><Foot /></div>
+  return <div className="site"><Nav dark={dark} /><main ref={box}><Hero d={d} key={heroId} />{d.sections.filter((s) => !d.hidden.includes(s)).map((s) => <div key={s} style={{ display: 'contents' }}>{S[s]}</div>)}</main><Foot />{!q.has('bare') && <Ride />}</div>
 }
 export function ModeBtn({ icon }: { icon?: boolean }) { const { t } = useT(); const id = 'orb' + useId().replace(/\W/g, ''); const own = useStore((s) => s.themeOwn); useStore((s) => s.design.mode); const dark = own ? own === 'dark' : document.documentElement.dataset.mode === 'dark'; return <Btn kind="none" icon={icon ?? true} onClick={(e) => flip(e.currentTarget)} aria-label={dark ? t('Turn on the light', 'Kunna haske') : t('Dark mode', 'Yanayin duhu')}><span className={`orb ${dark ? 'dk' : ''}`} aria-hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><mask id={id}><rect width="24" height="24" fill="#fff" /><circle className="bite" cx="14.7" cy="9.3" r="4.7" fill="#000" /></mask><circle className="disc" cx="12" cy="12" r="5" fill="currentColor" stroke="none" mask={`url(#${id})`} /><g className="rays"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></g></svg></span></Btn> }
 export function Nav({ dark }: { dark?: boolean }) {

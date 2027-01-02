@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowDown, AudioLines, BookOpen, Headphones, List, LocateFixed, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react'
+import { AudioLines, BookOpen, Headphones, List, LocateFixed, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useList, usePic, useStore, useT } from '../lib/store'
 import { sentences, usePlayer, useStory } from '../lib/player'
 import { useBack } from '../lib/resume'
 import { openFilm, type Film3 } from '../three/film'
-import { VoicePick } from '../app/Learn'
+import { VoicePick } from '../ui/Voices'
+import { Looks, useLooked } from '../ui/Looks'
 import { Btn, Lens, Seg, Sheet, useStill } from '../ui/kit'
+import { RideButton } from '../ui/ride'
 import { allStops, legs, placeOf, sceneAt, spotAt, type Spot } from './road'
 /* One long scroll through the whole story. The page is only tall; everything seen is one picture standing behind it, with the words in front.
    The scroll can be moved by a hand, by the silent film, or by the voice that is reading. Only one of them holds it at a time, and a hand always wins. */
@@ -29,10 +31,10 @@ export default function Film() {
   useLayoutEffect(() => { const was = R.current; HH.current = scr.H; if (was === road) return; const u = placeOf(road.legs, spotAt(was.legs, pos.current)); R.current = road; pos.current = u; if (H0.current.k === 'glide') H0.current = { k: 'hand' }; jump(u) }, [road, scr])
   /* Start where the address says, or where the voice already is. */
   useLayoutEffect(() => { const p = usePlayer.getState(); let i = Math.max(0, stops.findIndex((s) => s.id === sp.get('at'))); if (p.playing) { const j = L.findIndex((l) => l.ch === p.ch); if (j >= 0) { i = j; take({ k: 'voice' }) } } const u = i ? L[i].at + L[i].intro * 0.5 : 0; pos.current = u; eye.current = sceneAt(L, spotAt(L, u)); jump(u); document.title = `${t('The story', 'Tarihi')} | Bugaje` }, [])
-  useEffect(() => {
+  const looked = useLooked(); useEffect(() => {
     let f: Film3; try { f = openFilm(box.current!, stops, { still, lang, label: t('The story of the family as a journey in three dimensions', 'Tarihin iyali a matsayin tafiya a siffar 3D'), ready: () => setReady(true) }) } catch (e) { console.warn(e); setBad(true); setReady(true); return }
     film.current = f; f.loaded.catch(() => { setBad(true); setReady(true) }); f.to(eye.current); return () => { f.close(); film.current = undefined; setReady(false) }
-  }, [stops, lang, still])
+  }, [stops, lang, still, looked])
 
   /** Where on the road the voice is at this moment. */
   const heard = (): number | null => {
@@ -50,9 +52,9 @@ export default function Film() {
       if (h.k === 'glide') { h.t += dt; const k = Math.min(1, h.t / h.d), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; u = h.from + (h.to - h.from) * e; if (k === 1) take(h.then ? { k: h.then } : { k: 'hand' }) }
       else if (h.k === 'film') { const l = L[cur.i], secs = cur.part === 'read' ? story[l.ch].p.slice(l.from, l.to).reduce((a, p) => a + p[lang].length, 0) / 15 : cur.part === 'intro' ? (l.read ? 7 : 8.5) : 3.2, len = cur.part === 'read' ? l.read : cur.part === 'intro' ? l.intro : l.go; u += (dt * len) / secs; if (u >= max - 0.002) take({ k: 'hand' }) }
       else if (h.k === 'voice') { const to = heard0.current(); if (to !== null) { const d = to - u, near = spotAt(L, to).i === cur.i && cur.part !== 'go'; if (Math.abs(d) > 5) u = to; else u += Math.sign(d) * Math.min(Math.abs(d) * (1 - Math.exp(-dt * 1.5)), dt * (near ? 0.34 : 0.75)) } }
-      else { const g = Math.min(max, scrollY / HH.current), d = g - u; u += still ? d : d * (1 - Math.exp(-dt * 8)); drive = false }
+      else { const g = Math.min(max, scrollY / HH.current), d = g - u; u += still ? d : d * (1 - Math.exp(-dt * 5.2)); drive = false }
       u = Math.max(0, Math.min(max, u)); pos.current = u; if (drive) { const y = Math.round(u * HH.current); if (Math.abs(scrollY - y) >= 1) jump(u) }
-      const s = spotAt(L, u), v = sceneAt(L, s); eye.current += still || first ? v - eye.current : (v - eye.current) * (1 - Math.exp(-dt * 10)); first = false
+      const s = spotAt(L, u), v = sceneAt(L, s); eye.current += still || first ? v - eye.current : (v - eye.current) * (1 - Math.exp(-dt * 7)); first = false
       if (Math.abs(eye.current - tau) > 0.00002) { tau = eye.current; film.current?.to(tau) } bar.current?.style.setProperty('transform', `scaleX(${end ? u / end : 0})`)
       /* The words of a chapter move with the scroll itself, never by themselves. */
       if (s.part === 'read' && win.current && col.current) { const Wh = win.current.clientHeight, C = col.current.offsetHeight; col.current.style.transform = `translate3d(0,${(Wh * 0.55 - s.k * (C + Wh * 0.1)).toFixed(2)}px,0)` }
@@ -63,6 +65,8 @@ export default function Film() {
   /* A hand on the page takes the scroll. The voice goes on speaking, and one button brings the page back to it. */
   useEffect(() => { const f = (e: Event) => { if ((e.target as HTMLElement).closest?.('.sheet,.filmbar,button,a')) return; if (H0.current.k !== 'hand') take({ k: 'hand' }) }; addEventListener('wheel', f, { passive: true }); addEventListener('touchmove', f, { passive: true }); return () => { removeEventListener('wheel', f); removeEventListener('touchmove', f) } }, [take])
 
+  /* When the page has been still for a moment, offer to carry on by itself. The first time, the picture leans forward to show that it moves. */
+  const [rest, setRest] = useState(false); useEffect(() => { if (!ready || still) return; let a = 0, b = 0; const f = () => { clearTimeout(a); if (scrollY > 30) clearTimeout(b); setRest(false); a = window.setTimeout(() => setRest(true), scrollY < 30 ? 900 : 2400) }; f(); addEventListener('scroll', f, { passive: true }); b = window.setTimeout(() => { if (H0.current.k === 'hand' && scrollY < 4 && !document.querySelector('.sheet')) take({ k: 'glide', from: 0, to: 0.16, t: 0, d: 2.2 }) }, 3200); return () => { clearTimeout(a); clearTimeout(b); removeEventListener('scroll', f) } }, [ready, still, take])
   const glide = (u: number, then?: 'voice' | 'film') => { const d = Math.abs(u - pos.current); if (still || d > 9) { pos.current = u; jump(u); take({ k: then ?? 'hand' }) } else take({ k: 'glide', from: pos.current, to: u, t: 0, d: Math.min(2.4, 0.7 + d * 0.45), then }) }
   const later = useRef<(() => void) | null>(null); useEffect(() => { const f = later.current; later.current = null; f?.() }, [road])
   const openCh = (id: string, then: () => void) => { if (whole || opened.has(id)) return then(); later.current = then; setOpened(new Set(opened).add(id)) }
@@ -88,11 +92,11 @@ export default function Film() {
       {s.pic && <button className="old" onClick={() => setBig(true)}><img src={pic(s.pic)} alt="" /><span>{t('Look closer', 'Duba kusa')}</span></button>}
       <div className="row wrap acts">{leg.ch >= 0 && <><Btn kind="white" onClick={() => (mine ? usePlayer.getState().toggle() : listen(leg.back ?? now))}>{mine && playing ? <Pause /> : <Headphones />}{mine && playing ? t('Pause', 'Dakata') : t('Listen', 'Saurara')}</Btn><Btn className="clearb" onClick={() => read(now)}><BookOpen />{t('Read the full chapter', 'Karanta babin duka')}</Btn></>}
         {now === 0 && <><Btn kind="white" size="big" onClick={() => listen(first, 0)}><Headphones />{t('Tell me the story', 'Ba ni labarin')}</Btn><Btn className="clearb" size="big" onClick={() => take({ k: 'film' })}><Play fill="currentColor" />{t('Play it in silence', 'Kunna shiru')}</Btn></>}{last && <><Link className="b white big" to={inside ? '/home/tree' : '/houses'}>{t('See the family', 'Ga iyali')}</Link><Link className="b clearb big" to="/share">{t('Add what you know', 'Ƙara abin da ka sani')}</Link><Btn className="clearb" size="big" onClick={() => go(0)}>{t('From the beginning', 'Daga farko')}</Btn></>}</div>{now === 0 && <div className="len">{Length}</div>}</motion.section>)}</AnimatePresence>
-    {now === 0 && ready && hold === 'hand' && !away && part === 'intro' && <div className="cue" aria-hidden><span>{t('Scroll', 'Gungura')}</span><ArrowDown size={18} /></div>}
+    <div className="ridebox"><AnimatePresence>{ready && !tell && (hold === 'film' || rest) && !last && <RideButton key="r" on={hold === 'film'} full={now === 0} done={now / Math.max(1, stops.length - 1)} onClick={() => take({ k: hold === 'film' ? 'hand' : 'film' })} />}</AnimatePresence></div>
     <Btn icon className="filmx" onClick={close} aria-label={t('Close', 'Rufe')}><X /></Btn>
     {tell && trouble ? <p className="filmback" role="alert">{t('This chapter has no recording yet. Choose another voice.', 'Babu naɗin wannan babi tukuna. Zaɓi wata murya.')}</p> : tell && hold === 'hand' && <Btn className="filmback" onClick={() => take({ k: 'voice' })}><LocateFixed />{t('Back to the voice', 'Koma inda ake karatu')}</Btn>}
     <Lens className="clear cap filmbar" radius={30}><Btn kind="none" icon onClick={() => go(now - 1)} disabled={now === 0} aria-label={t('Earlier', 'Baya')}><SkipBack /></Btn><Btn kind="none" icon onClick={main} aria-label={busy ? t('Pause', 'Dakata') : t('Play', 'Kunna')}>{busy ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</Btn><Btn kind="none" icon onClick={() => go(now + 1)} disabled={last} aria-label={t('Later', 'Gaba')}><SkipForward /></Btn><Btn kind="none" icon onClick={() => setVoice(true)} aria-label={t('Voice, speed and length', 'Murya, gudu da tsawo')}><AudioLines /></Btn><Btn kind="none" onClick={() => setAll(true)}><List /><span className="num">{now + 1} / {stops.length}</span></Btn></Lens><div className="filmline" aria-hidden><i ref={bar as never} /></div></div>
-    <Sheet open={voice} onClose={() => setVoice(false)} title={t('Voice', 'Murya')} width={480}><div className="stack">{Length}<Btn kind="solid" onClick={() => { setVoice(false); if (tell) stop(); else listen(L[here].back ?? here) }}>{tell ? <Pause /> : <Headphones />}{tell ? t('Stop the voice', 'Tsayar da muryar') : t('Read to me from here', 'Karanta mini daga nan')}</Btn><VoicePick sample={() => listen(L[here].back ?? here)} /></div></Sheet>
+    <Sheet open={voice} onClose={() => setVoice(false)} title={t('Sound and picture', 'Sauti da hoto')} width={540}><div className="stack">{Length}<Btn kind="solid" onClick={() => { setVoice(false); if (tell) stop(); else listen(L[here].back ?? here) }}>{tell ? <Pause /> : <Headphones />}{tell ? t('Stop the voice', 'Tsayar da muryar') : t('Read to me from here', 'Karanta mini daga nan')}</Btn><VoicePick sample={() => listen(L[here].back ?? here)} /><Looks /></div></Sheet>
     <Sheet open={all} onClose={() => setAll(false)} title={t('Go to', 'Je zuwa')} width={560}><div className="panel list">{stops.map((x, i) => <button key={x.id} className="it" aria-current={i === now} onClick={() => { setAll(false); setTimeout(() => go(i), 60) }}><span className="grow" style={{ fontWeight: i === now ? 650 : 500 }}>{x[lang]}</span>{x.year && <small className="num">{x.year}</small>}</button>)}</div></Sheet>
     <Sheet open={big} onClose={() => setBig(false)} title={s?.[lang] ?? ''} width={1000}>{s?.pic && <figure className="oldbig"><img src={pic(s.pic)} alt={s.by ?? ''} /><figcaption className="mut">{s.by}{s.url && <> <a href={s.url} target="_blank" rel="noreferrer">{t('See the source', 'Duba asali')}</a></>}</figcaption></figure>}</Sheet></main>
 }

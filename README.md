@@ -61,7 +61,14 @@ The app for Android and iPhone is in [`mobile`](mobile/README.md). It opens a fe
 
 The story page `/film` is one long scroll through 3D scenes (`src/three/film.ts`). `src/site/road.ts` measures the road: each chapter is told in full on the picture itself while the camera nearly stands still, and a voice can move the page. Its stops are edited in Settings, Lists, The story in motion. The forefathers stand on a hill in `src/three/kin.ts`, and the dam is part of the village in `world.ts`. The models come from `tools/blender/models.py`. Every 3D view can fill the screen through `src/ui/Full.tsx`.
 
+## Voices, recordings and the walk
+`tools/narrate.py` makes every voice in `public/narration`, with the moment each sentence begins in `marks.json`. Run `tools/heads.py` after it: that file is how the site finds which chapter an uploaded recording is. `src/lib/align.ts` lays a person's recording beside the computer's reading, in the browser, and the sentence times go in `sounds.marks`.
+
+The walk through the door is `public/gate/walk1/d` (wide) and `p` (phone). The address is kept for a year by browsers, so a new walk needs a new folder name, in `src/site/heroes.tsx` and `public/_headers`.
+
+`src/lib/look.ts` decides how rich the 3D is on a device. `/api/front` in the Worker answers every visitor from Cloudflare's memory, so a crowd costs the database one question a minute.
+
 ## Licences
-The Hausa voice (Murya, ADAB-TECH) is CC BY-NC-SA 4.0: non-commercial use only, with credit. Katsina photographs are CC BY-SA 4.0. The drawing of Sokoto is in the public domain. Both are credited on `/credits`.
+The Hausa voices (Murya, ADAB-TECH) are CC BY-NC-SA 4.0: non-commercial use only, with credit. George and Emma are Kokoro (Apache 2.0); the other English voices are Piper, from public domain LibriVox recordings, and Rowan from OpenSLR 83 (CC BY-SA 4.0). The textures, sky and plants in the walk through the door are from Poly Haven (CC0). Katsina photographs are CC BY-SA 4.0. The drawing of Sokoto is in the public domain. Both are credited on `/credits`.
 
 The book typefaces in `public/fonts/book` come from Google Fonts under the SIL Open Font License. Word files are made with `docx` (MIT) and MP3 files with `lamejs` (LGPL-3.0).

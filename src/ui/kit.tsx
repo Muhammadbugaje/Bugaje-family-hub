@@ -149,3 +149,12 @@ export function useCount(to: number, go: boolean) {
   useEffect(() => { if (!go) return; if (still) { set(to); return } const t0 = performance.now(); let f = 0; const step = (t: number) => { const k = Math.min(1, (t - t0) / 1300); set(Math.round(to * (1 - Math.pow(1 - k, 4)))); if (k < 1) f = requestAnimationFrame(step) }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f) }, [to, go, still])
   return v
 }
+
+/** A number that climbs to where it belongs, once, when it comes into view. */
+export function Count({ n }: { n: number }) { const still = useStill(), el = useRef<HTMLSpanElement>(null), was = useRef(0); useEffect(() => { const e = el.current!; if (still || was.current === n) { e.textContent = String(n); was.current = n; return } let f = 0, t0 = 0; const from = was.current, go = (t: number) => { t0 ||= t; const k = Math.min(1, (t - t0) / 900), v = Math.round(from + (n - from) * (1 - (1 - k) ** 4)); e.textContent = String(v); was.current = v; if (k < 1) f = requestAnimationFrame(go) }; const o = new IntersectionObserver((x) => { if (x[0].isIntersecting) { o.disconnect(); f = requestAnimationFrame(go) } }); o.observe(e); return () => { o.disconnect(); cancelAnimationFrame(f) } }, [n, still]); return <span ref={el} aria-label={String(n)}>{n}</span> }
+
+/** A button for what cannot be undone. The first press only opens it and asks; the second does it. Left alone, it closes again. */
+export function Sure({ onClick, children, icon, kind, ...p }: React.ComponentProps<typeof Btn> & { onClick: () => void }) {
+  const { t } = useT(); const [ask, setAsk] = useState(false); useEffect(() => { if (!ask) return; const i = setTimeout(() => setAsk(false), 4200); return () => clearTimeout(i) }, [ask])
+  return <Btn {...p} icon={ask ? false : icon} kind={ask ? 'red' : kind} className={`${p.className ?? ''} sure ${ask ? 'ask' : ''}`} aria-label={ask ? t('Yes, remove it', 'Eh, cire shi') : p['aria-label']} onBlur={() => setAsk(false)} onClick={(e) => { e.stopPropagation(); if (ask) { setAsk(false); onClick() } else setAsk(true) }}>{ask ? <><TriangleAlert />{t('Yes, remove it', 'Eh, cire shi')}</> : children}</Btn>
+}

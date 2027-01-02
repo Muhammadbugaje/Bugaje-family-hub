@@ -1,0 +1,21 @@
+import * as THREE from 'three'
+import type { Look } from '../lib/look'
+/* The trees come from Blender as simple round crowns. Here each crown is covered with real leaves, several hundred small bent ones, so that it has a broken edge, depth and light between the leaves. */
+const kept = new Map<string, THREE.BufferGeometry>()
+function dress(g: THREE.BufferGeometry, n: number, size: number): THREE.BufferGeometry {
+  const P = g.attributes.position.array as Float32Array, N = g.attributes.normal.array as Int8Array, C = g.attributes.color.array as Uint8Array, I = g.index!.array, green = (v: number) => C[v * 4 + 1] > C[v * 4] * 1.12 && C[v * 4 + 1] > C[v * 4 + 2] * 1.12
+  const tri: number[] = [], sum: number[] = []; let area = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), nn = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3()
+  for (let i = 0; i < I.length; i += 3) { if (!green(I[i])) continue; a.fromArray(P, I[i] * 3); b.fromArray(P, I[i + 1] * 3); c.fromArray(P, I[i + 2] * 3); area += x.subVectors(b, a).cross(y.subVectors(c, a)).length() / 2; tri.push(i); sum.push(area) } if (!tri.length) return g
+  let s = 11; const R = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }; const V0 = P.length / 3, Pn = new Float32Array((V0 + n * 4) * 3), Nn = new Int8Array((V0 + n * 4) * 3), Cn = new Uint8Array((V0 + n * 4) * 4), In = new Uint16Array(I.length + n * 6); Pn.set(P); Nn.set(N); Cn.set(C); In.set(I)
+  /* What is left of the crown is the dark inside of the tree. */
+  for (let v = 0; v < V0; v++) if (green(v)) for (let k = 0; k < 3; k++) { Pn[v * 3 + k] -= (N[v * 3 + k] / 127) * size * 0.75; Cn[v * 4 + k] = C[v * 4 + k] * 0.62 }
+  for (let l = 0; l < n; l++) { const t = R() * area; let lo = 0, hi = sum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (sum[m] < t) lo = m + 1; else hi = m } const i = tri[lo], u = Math.sqrt(R()), w = R(); a.fromArray(P, I[i] * 3); b.fromArray(P, I[i + 1] * 3); c.fromArray(P, I[i + 2] * 3); nn.copy(x.subVectors(b, a).cross(y.subVectors(c, a))).normalize(); p.copy(a).multiplyScalar(1 - u).addScaledVector(b, u * (1 - w)).addScaledVector(c, u * w)
+    const deep = R(); p.addScaledVector(nn, (deep - 0.62) * size * 1.5); x.set(R() - 0.5, R() - 0.72, R() - 0.5).addScaledVector(nn, 0.55).normalize(); y.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(x).normalize(); const L = size * (0.62 + R() * 0.75), W = L * (0.24 + R() * 0.12), o = V0 + l * 4, v = I[i], li = 0.5 + deep * 0.5 + R() * 0.18, warm = 0.1 + R() * 0.4
+    q.copy(p).toArray(Pn, o * 3); q.copy(p).addScaledVector(x, L * 0.45).addScaledVector(y, W).toArray(Pn, o * 3 + 3); q.copy(p).addScaledVector(x, L * 0.45).addScaledVector(y, -W).toArray(Pn, o * 3 + 6); q.copy(p).addScaledVector(x, L).addScaledVector(nn, -L * 0.22).toArray(Pn, o * 3 + 9)
+    for (let k = 0; k < 4; k++) { Nn[(o + k) * 3] = nn.x * 120; Nn[(o + k) * 3 + 1] = Math.min(1, nn.y * 0.8 + 0.25) * 120; Nn[(o + k) * 3 + 2] = nn.z * 120; Cn[(o + k) * 4] = Math.min(255, C[v * 4] * li * (1 + warm * 1.6)); Cn[(o + k) * 4 + 1] = Math.min(255, C[v * 4 + 1] * li * (1 + warm * 0.3)); Cn[(o + k) * 4 + 2] = Math.min(255, C[v * 4 + 2] * li * 0.85); Cn[(o + k) * 4 + 3] = C[v * 4 + 3] } In.set([o, o + 1, o + 2, o + 1, o + 3, o + 2], I.length + l * 6) }
+  const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(Pn, 3)); r.setAttribute('normal', new THREE.BufferAttribute(Nn, 3, true)); r.setAttribute('color', new THREE.BufferAttribute(Cn, 4, true)); r.setIndex(new THREE.BufferAttribute(In, 1)); return r
+}
+/** The same models, with their trees in leaf. A light scene keeps the simple crowns. */
+export function inLeaf<T extends Record<string, THREE.BufferGeometry>>(g: T, look: Look): T {
+  if (look === 'plain') return g; const o: Record<string, THREE.BufferGeometry> = { ...g }; for (const [k, fine, good, size] of [['neem', 5600, 1700, 0.235], ['baobab', 4600, 1500, 0.24]] as const) if (g[k]) { const id = `${k}-${look}`; let d = kept.get(id); if (!d) kept.set(id, (d = dress(g[k], look === 'fine' ? fine : good, look === 'fine' ? size : size * 1.7))); o[k] = d } return o as T
+}

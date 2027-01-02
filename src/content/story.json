@@ -234,6 +234,39 @@
   ]
  },
  {
+  "id": "market",
+  "part": "shehu",
+  "en": "Blue cloth, salt and kola",
+  "ha": "Shuni, gishiri da goro",
+  "page": "",
+  "photo": "",
+  "src": [
+   "barth"
+  ],
+  "p": [
+   {
+    "en": "Close your eyes, and walk through a market of those days. In February 1851 a German traveller named Heinrich Barth rode through the streets of Kano, and he wrote down what he saw from his saddle.",
+    "ha": "Rufe idonka, ka zaga wata kasuwa ta waccan zamani. A watan Fabrairu 1851 wani matafiyi Bajamushe mai suna Heinrich Barth ya ratsa titunan Kano a kan doki, ya rubuta duk abin da ya gani."
+   },
+   {
+    "en": "He saw a terrace of clay, full of round pits, and the pits were full of indigo. One man was stirring the dye. Another drew a shirt out of it and hung it on a rope between the trees. Two more were beating a finished shirt until it shone, and they sang as they worked, and kept time with the song.",
+    "ha": "Ya ga marina, cike da ramuka masu shuni. Wani yana gaurayawa. Wani yana ciro riga yana shanya ta a kan igiya tsakanin itatuwa. Wasu biyu suna bugun rigar da aka gama har sai ta yi sheƙi, suna waƙa, bugun yana bin waƙar."
+   },
+   {
+    "en": "He saw a blacksmith with plain tools, making a blade so sharp that nobody would laugh at the tools again. He saw women spinning cotton, pots washed and standing in order, and children playing in the sand and chasing a stubborn goat.",
+    "ha": "Ya ga maƙeri da kayan aiki marasa kwarjini, yana ƙera wuƙa mai kaifin da ba wanda zai ƙara yi wa kayan dariya. Ya ga mata suna kaɗin auduga, tukwane a wanke a jere, yara suna wasa a yashi suna bin wata taurarriyar akuya."
+   },
+   {
+    "en": "Then the caravans came in. One brought kola nuts from Gonja, far to the south west. The Tuareg went by with salt from the desert. Arab traders led camels that were loaded with goods from the north.",
+    "ha": "Sai ga ayari. Wani ya kawo goro daga Gwanja, can kudu maso yamma. Abzinawa suna wucewa da gishiri daga hamada. Larabawa ’yan kasuwa suna jan raƙuma ɗauke da kaya daga arewa."
+   },
+   {
+    "en": "The cloth that was dyed in those pits was worn in Timbuktu and in Tripoli, and even beside the Atlantic Ocean. He wrote that almost every family had a share in the work. This was the country the Shehu's students had set out to teach. It was busy, skilled and proud, and it was full of people who worked with their hands.",
+    "ha": "Ana sa rigunan da aka rina a waɗannan ramuka a Timbuktu da Tarabulus, har zuwa bakin Tekun Atlantika. Ya rubuta cewa kusan kowane gida yana da rabo a cikin sana’ar. Wannan ita ce ƙasar da almajiran Shehu suka fita su koyar. Ƙasa ce mai himma, da fasaha, da mutunci, cike da mutanen da suke aiki da hannunsu."
+   }
+  ]
+ },
+ {
   "id": "sokoto",
   "part": "before",
   "en": "Sokoto, and those who carried it on",
@@ -366,6 +399,39 @@
   ]
  },
  {
+  "id": "traveller",
+  "part": "ara",
+  "en": "What a traveller saw",
+  "ha": "Abin da wani matafiyi ya gani",
+  "page": "",
+  "photo": "",
+  "src": [
+   "barth"
+  ],
+  "p": [
+   {
+    "en": "A few weeks before he reached Kano, the same traveller, Heinrich Barth, had stayed in Katsina. It was January 1851. Muhammadu Ara had settled in that country many years before. So when Barth describes the city, he is describing the city that Ara's own children knew.",
+    "ha": "’Yan makonni kafin ya isa Kano, wannan matafiyin, Heinrich Barth, ya zauna a Katsina. Janairu ne na 1851. Muhammadu Ara ya riga ya zauna a ƙasar shekaru da yawa kafin nan. Don haka birnin da Barth yake ba da labari, shi ne birnin da ’ya’yan Ara suka sani."
+   },
+   {
+    "en": "He said that the wall was between thirteen and fourteen miles round. He thought that a hundred thousand people could once have lived inside it. In his own day there were only seven or eight thousand. He walked through a quarter where rich merchants from Ghadames had once lived, and he found it falling down and deserted.",
+    "ha": "Ya ce kewayen ganuwar ya kai tsakanin mil goma sha uku da goma sha huɗu. Ya yi zaton da mutum dubu ɗari sun taɓa zama a cikinta. A zamaninsa kuwa mutum dubu bakwai ko takwas ne kawai. Ya ratsa unguwar da attajiran Gadamis suka zauna a da, ya same ta ta rushe, ba kowa."
+   },
+   {
+    "en": "People still spoke to him about the long war. They said that the hunger inside the walls had been so terrible that a vulture was sold for five hundred cowries, and a lizard for fifty. When the fighting was over the great merchants moved to Kano, and the salt caravans went after them.",
+    "ha": "Har a lokacin mutane suna ba shi labarin dogon yaƙin. Sun ce yunwar da aka yi a cikin ganuwa ta kai har aka sayar da ungulu a kan wuri ɗari biyar, kadangare kuma a kan hamsin. Da yaƙi ya ƙare manyan attajirai suka koma Kano, ayarin gishiri ma suka bi su."
+   },
+   {
+    "en": "And yet he could not hide his admiration. In the two centuries before the war, he wrote, Katsina seems to have been the chief city of all this part of Africa. It was there that the Hausa language reached its greatest richness and its most refined pronunciation. And the people of Katsina were known above all the other towns for their good manners.",
+    "ha": "Duk da haka bai iya ɓoye sha’awarsa ba. Ya rubuta cewa a ƙarni biyu kafin yaƙin, da alama Katsina ce babban birnin duk wannan ɓangare na Afirka. A can harshen Hausa ya kai matuƙar wadata, kuma a can ake furta shi da mafi kyau. Mutanen Katsina kuwa sun fi na sauran garuruwa ladabi."
+   },
+   {
+    "en": "He drew a plan of the city, and he marked the gates on it one by one. One of them he wrote down as Kofar Guga. That is the gate on the old road to Bugaje. Anyone from our family who went home from the city in those years would have passed beneath it.",
+    "ha": "Ya zana taswirar birnin, ya rubuta sunayen ƙofofin ɗaya bayan ɗaya. Ɗaya daga cikinsu ita ce Kofar Guga. Ita ce ƙofar tsohuwar hanyar Bugaje. Duk wanda ya bar birnin zai koma gida Bugaje ta wannan hanya, ta ƙarƙashinta zai wuce."
+   }
+  ]
+ },
+ {
   "id": "kusa",
   "part": "ara",
   "en": "The camp that became a town",
@@ -426,6 +492,36 @@
   ]
  },
  {
+  "id": "sallah",
+  "part": "ara",
+  "en": "The day of the horses",
+  "ha": "Ranar Hawan Sallah",
+  "page": "",
+  "photo": "",
+  "src": [
+   "sallah",
+   "sallah2"
+  ],
+  "p": [
+   {
+    "en": "Twice a year, when the Eid prayer is over, Katsina hears the trumpets. It is Hawan Sallah, the day when the whole emirate comes to town on horseback. Many people believe that it began in the time of Ummarun Dallaje, the same man that Muhammadu Ara rode beside.",
+    "ha": "Sau biyu a shekara, idan an idar da sallar Idi, Katsina takan ji ƙarar kakaki. Hawan Sallah ne, ranar da duk masarauta take shigowa gari a kan dawaki. Mutane da yawa sun yarda cewa an fara shi ne a zamanin Ummarun Dallaje, mutumin nan da Muhammadu Ara ya raka."
+   },
+   {
+    "en": "The keeper of the flag goes first. After him come the archers, and then the men with the long trumpets. Then come horses led without riders, dressed as finely as people, and then the princes.",
+    "ha": "Sarkin Tuta ne a gaba. Bayansa sai ’yan baka, sai ’yan busa da kakakinsu. Sai dawakin zage, an yi musu ado kamar mutane, sannan ’ya’yan sarki."
+   },
+   {
+    "en": "The districts come in one after another, each behind its own head, each in its own colours. Last of all comes the Emir, in white, with the great umbrella turning above him. The title holders ride up to salute him, and that salute is called jafi.",
+    "ha": "Hakimai suna shigowa ɗaya bayan ɗaya, kowane da jama’arsa, kowane da launinsa. A ƙarshe sai Sarki, cikin fararen kaya, babbar laima tana juyawa a samansa. Masu sarauta sukan hau su gaishe shi, wannan gaisuwar ita ake kira jafi."
+   },
+   {
+    "en": "The road runs from Kofar Soro, past the market, to Kofar Guga, and they go home by a different way. A title is not only an office. On that one day it is something a child can see from a parent's shoulders, and never forget.",
+    "ha": "Hanyar tana tashi daga Kofar Soro, ta Bakin Kasuwa, zuwa Kofar Guga, kuma ta wata hanyar dabam ake komawa. Sarauta ba ofis ba ce kawai. A wannan rana ɗaya, abu ne da yaro zai gani daga kafaɗar iyayensa, ba zai taɓa mantawa ba."
+   }
+  ]
+ },
+ {
   "id": "times",
   "part": "magaji",
   "en": "Katsina in his time",
@@ -458,6 +554,36 @@
    {
     "en": "Sarki Dikko ruled until 1944, and after him his son Usman Nagogo ruled until 1981. The Magaji's fifty years were lived under these two men. One had raised him as a son. The other was that man's own son.",
     "ha": "Sarki Dikko ya yi mulki har zuwa 1944, bayansa ɗansa Usman Nagogo ya yi mulki har zuwa 1981. Shekara hamsin na Magaji a zamanin waɗannan mutane biyu ne. Ɗaya ya raine shi tamkar ɗa. Ɗayan kuma ɗan wannan sarki ne."
+   }
+  ]
+ },
+ {
+  "id": "slate",
+  "part": "magaji",
+  "en": "The wooden slate",
+  "ha": "Allo",
+  "page": "",
+  "photo": "",
+  "src": [
+   "allo",
+   "tsangaya"
+  ],
+  "p": [
+   {
+    "en": "Before we meet the boy, look at what he held in his hands. It was a board of wood, smooth and pale, with a handle at one end. In Hausa it is called allo, and the word comes from the Arabic word for a tablet.",
+    "ha": "Kafin mu haɗu da yaron, dubi abin da yake hannunsa. Katako ne santsi, mai wurin riƙewa a gefe ɗaya. Sunansa allo, kalmar kuma daga Larabci ta fito."
+   },
+   {
+    "en": "A child learned to make ink from soot or charcoal and water, and to cut a pen. The teacher gave each child a few lines of the Qur'an. The child wrote them on the board, and then read them aloud, again and again, sitting among others who were reading different lines just as loudly.",
+    "ha": "Yaro yakan koyi yin tawada daga bula ko gawayi da ruwa, ya feƙe alƙalami. Malami ya ba shi ’yan ayoyi. Ya rubuta a allonsa, sannan ya yi ta karantawa da ƙarfi, yana zaune a tsakanin yara, kowa yana karanta nasa da nasa muryar."
+   },
+   {
+    "en": "When the lines were known by heart, the child recited them before the teacher. After a mistake, it was back to the mat. When there was none, the board was washed clean, and the next lines began. So the page was always empty, and the child was always fuller.",
+    "ha": "Idan ya haddace sai ya tsaya a gaban malaminsa ya karanta. Idan ya yi kuskure, ya koma ya zauna. Idan bai yi ba, a wanke allon a fara wasu ayoyin. Kullum allo babu komai, yaro kuma kullum yana ƙara cika."
+   },
+   {
+    "en": "This school needed no desks and no bell. It might be a shed at the edge of the town, or the shade of a tree, or the entrance room of the teacher's own house. That is where the Magaji learned, in the entrance rooms of his teachers, with the emir's sons beside him.",
+    "ha": "Wannan makaranta ba ta buƙatar kujeru, ba ta buƙatar ƙararrawa. Tana iya zama rumfa a bayan gari, ko inuwar itace, ko zauren gidan malami. A can Magaji ya yi karatu, a zauren malamansa, ’ya’yan Sarki suna gefensa."
    }
   ]
  },
@@ -524,6 +650,40 @@
    {
     "en": "He held the title with truth, justice and patience, and with kindness to his people, until Allah took his life in 1978. He had been Magajin Bugaje for fifty years.",
     "ha": "Ya riƙe wannan sarauta bisa gaskiya da adalci da haƙuri da talakawansa, da kyautata musu, har zuwa lokacin da Allah ya yi masa rasuwa a 1978. Ya shekara hamsin cif yana Magajin Bugaje."
+   }
+  ]
+ },
+ {
+  "id": "years",
+  "part": "magaji",
+  "en": "What the years brought",
+  "ha": "Abin da shekarun suka zo da shi",
+  "page": "",
+  "photo": "",
+  "src": [
+   "nigeria",
+   "katsinastate"
+  ],
+  "p": [
+   {
+    "en": "Fifty years is a long time to hold one title. Think of what passed in front of his door. When he was named in 1928 the country was ruled by the British.",
+    "ha": "Shekara hamsin lokaci ne mai tsawo a kan sarauta ɗaya. Yi tunanin abin da ya wuce a gaban ƙofarsa. Da aka naɗa shi a 1928 Turawan Ingila ne suke mulkin ƙasar."
+   },
+   {
+    "en": "In 1939 a war began on the other side of the world, and men from this country were sent to fight in it. In 1944 Sarki Dikko died, and the Magaji lost the man who had raised him.",
+    "ha": "A 1939 yaƙi ya tashi a can nesa, aka tura mutanen ƙasar nan su yi faɗa a cikinsa. A 1944 Sarki Dikko ya rasu, Magaji ya rasa mutumin da ya rene shi."
+   },
+   {
+    "en": "On the first of October 1960 a new flag was raised, green and white, and Nigeria ruled itself. He was fifty nine years old. A few years later the country was torn by a civil war, and then, in January 1970, it was mended.",
+    "ha": "Ranar ɗaya ga Oktoba 1960 aka ɗaga sabuwar tuta, kore da fari, Nijeriya ta samu mulkin kanta. Yana da shekara hamsin da tara. Bayan ’yan shekaru yaƙin basasa ya raba ƙasar, sannan a Janairu 1970 aka sake haɗewa."
+   },
+   {
+    "en": "The name of the land around him changed as well. It had been the Northern Region. In 1967 it became North Central State, and later Kaduna State. He did not live to see Katsina become a state of its own. That came in 1987, nine years after he died.",
+    "ha": "Sunan ƙasar da yake zaune ma ya canja. Da ana kiranta Yankin Arewa. A 1967 ta zama Jihar Arewa ta Tsakiya, daga baya Jihar Kaduna. Bai rayu ya ga Katsina ta zama jiha ba. An yi haka ne a 1987, shekara tara bayan rasuwarsa."
+   },
+   {
+    "en": "Governments came and governments went. Through all of it the people of Bugaje knew one thing. If there was trouble, there was a door they could go to, and they knew who would open it.",
+    "ha": "Gwamnatoci suka zo, gwamnatoci suka wuce. A cikin duk wannan mutanen Bugaje sun san abu ɗaya. Idan akwai matsala, akwai ƙofar da za su je, kuma sun san wanda zai buɗe."
    }
   ]
  },
@@ -694,6 +854,10 @@
   ],
   "p": [
    {
+    "en": "A Hausa storyteller waits for the evening, and for the children to settle. Then the teller says, here she is, here she is for you. And the children answer, let her come, so that we may hear her.",
+    "ha": "Mai tatsuniya yakan jira sai dare ya yi, yara su natsu. Sai ya ce: Ga ta nan, ga ta nanku. Yara su amsa: Ta zo, mu ji ta."
+   },
+   {
     "en": "The elders tell a story that is older than any writing. There was a man named Buga, who founded Bugaje. He had a friend named Katsi, who founded Katsina.",
     "ha": "Dattawa suna ba da wani labari wanda ya girmi rubutu. Akwai wani mutum mai suna Buga, shi ne ya kafa Bugaje. Yana da aboki mai suna Katsi, shi ne ya kafa Katsina."
    },
@@ -708,6 +872,10 @@
    {
     "en": "The book is honest about this story. It says that this is not written history but something like a folk tale, and that the people of the place believe it. The written histories say that Kumayau brought Katsina to where it stands. Perhaps Katsi's people lived near Bugaje in an earlier age, and then moved on.",
     "ha": "Littafin ya yi gaskiya a kan wannan labari. Ya ce ba rubutaccen tarihi ba ne, labari ne mai kama da tatsuniya, amma al'ummar wurin sun yi imani da shi. Rubutaccen tarihi ya ce Kumayau ne ya kawo Katsina inda take yau. Mai yiwuwa ne mutanen Katsi sun zauna kusa da Bugaje a wani zamani, sannan suka yi ƙaura."
+   },
+   {
+    "en": "And when the tale is over, the teller closes it with two or three words that mean nothing at all, except that it is time to sleep.",
+    "ha": "Idan labari ya ƙare, mai tatsuniya yakan rufe da cewa: Ƙurungus kan kusu."
    }
   ]
  },

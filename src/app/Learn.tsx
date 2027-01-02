@@ -1,10 +1,11 @@
+import { VoicePick } from '../ui/Voices'
 import { dropSound, putSound, ready } from '../lib/sound'
 import { useMic } from '../ui/Recorder'
 import { Check, Clapperboard, Headphones, Mic, Pause, Play, Send, Square, Trash2, Upload } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCan, useStore, useT, type Lang } from '../lib/store'
-import { sentences, useParts, usePlayer, useNarrators, useStory, VOICES } from '../lib/player'
+import { sentences, useParts, usePlayer, useStory } from '../lib/player'
 import { blobKeys, delBlob, getBlob, putBlob } from '../lib/media'
 import { Btn, Seg, Sheet, toast } from '../ui/kit'
 import { From } from '../site/Pages'
@@ -19,12 +20,6 @@ export function StoryPage() {
     <article className="panel" style={{ ['--c' as string]: 8, padding: 'clamp(24px,4vw,56px)' }}><h2 style={{ fontSize: 'clamp(32px,4vw,52px)', letterSpacing: '-.035em' }}>{c[lang]}</h2><div className="row wrap noprint" style={{ margin: '20px 0 28px' }}><Btn kind="solid" onClick={() => (p.shown && p.ch === i ? p.toggle() : void p.play(i))}>{p.shown && p.ch === i && p.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}{p.shown && p.ch === i && p.playing ? t('Pause', 'Dakata') : t('Listen', 'Saurara')}</Btn><Btn onClick={() => setVoice(true)}><Headphones />{t('Voice', 'Murya')}</Btn>{admin && <Btn onClick={() => setRec(true)}><Mic />{t('Record it yourself', 'Naɗi muryarka')}</Btn>}</div>
       <div ref={box} className={`read ${live ? 'live' : ''}`} lang={lang}>{c.p.map((x, a) => <p key={a}>{sentences(x[lang]).map((y, b) => <span key={b}><span className={`s ${live && p.at[0] === a && p.at[1] === b ? 'on' : ''}`} onClick={() => void p.play(i, a, b)}>{y}</span> </span>)}</p>)}</div><From c={c} />{i < STORY.length - 1 && <Btn style={{ marginTop: 18 }} className="noprint" onClick={() => { go(i + 1); scrollTo({ top: 0 }) }}>{t('Next: ', 'Na gaba: ')}{STORY[i + 1][lang]}</Btn>}</article></div>
     <Sheet open={voice} onClose={() => setVoice(false)} title={t('Voice', 'Murya')} width={480}><VoicePick /></Sheet><Sheet open={rec} onClose={() => { setRec(false); r.load() }} title={t('Record it yourself', 'Naɗi muryarka')} width={720}>{rec && <Studio start={c.id} changed={r.load} />}</Sheet></>
-}
-export function VoicePick({ sample }: { /** What to play when a voice is touched and nothing is playing. */ sample?: () => void }) {
-  const hear = () => { const p = usePlayer.getState(); if (!p.playing) { if (sample) sample(); else void p.play() } }
-  const { t, lang } = useT(); const s = useStore(); const people = { en: useNarrators('en'), ha: useNarrators('ha') }, N = useStory().length
-  return <div className="stack">{(['ha', 'en'] as const).map((l) => <div key={l}><p className="mut" style={{ marginBottom: 8 }}>{l === 'ha' ? 'Hausa' : t('English', 'Turanci')}</p><div className="panel list" style={{ overflow: 'hidden' }}>{people[l].map((v) => <button key={v.id} className="it" aria-pressed={s.voice[l] === v.id} onClick={() => { s.set({ voice: { ...s.voice, [l]: v.id } }); if (lang === l) hear() }}><span className="grow"><span style={{ fontWeight: 560 }}>{v.name}</span><br /><small className="num">{v.n < N ? t(`Has read ${v.n} of ${N} chapters`, `Ya karanta babi ${v.n} cikin ${N}`) : t('Has read the whole story', 'Ya karanta tarihin duka')}</small></span>{s.voice[l] === v.id && <Check size={20} style={{ color: 'var(--accent)' }} />}</button>)}{VOICES.filter((v) => v.lang === l).map((v) => <button key={v.id} className="it" aria-pressed={s.voice[l] === v.id} onClick={() => { s.set({ voice: { ...s.voice, [l]: v.id } }); if (lang === l) hear() }}><span className="grow"><span style={{ fontWeight: 560 }}>{v.name}</span><br /><small>{t(v.en, v.ha)}</small></span>{s.voice[l] === v.id && <Check size={20} style={{ color: 'var(--accent)' }} />}</button>)}</div></div>)}
-    <div className="fld"><span>{t('Speed', 'Gudu')}</span><Seg label={t('Speed', 'Gudu')} value={String(s.rate)} onChange={(v) => s.set({ rate: +v })} items={[['0.8', '0.8×'], ['1', '1×'], ['1.25', '1.25×'], ['1.5', '1.5×']]} /></div><p className="sm">{t('Garba, Asabe and Alan are made by computer. They also read the chapters a person has not recorded yet.', 'Kwamfuta ce ta yi muryoyin Garba, Asabe da Alan. Su ma suke karanta babin da mutum bai naɗa ba tukuna.')}</p></div>
 }
 export function Studio({ start, changed }: { start?: string; changed?: () => void }) {
   const STORY = useStory(); const { t, lang: ui } = useT(); const [lang, setLang] = useState<Lang>(ui); const [id, setId] = useState(start ?? STORY[0].id); const c = STORY.find((x) => x.id === id) ?? STORY[0]; const key = `voice:${lang}:${id}`; const [state, set] = useState<'idle' | 'on' | 'review'>('idle'); const [take, setTake] = useState<Blob | null>(null); const [url, setUrl] = useState(''); const [saved, setSaved] = useState(false); const [sending, setSending] = useState(false); const [who, setWho] = useState(''); const s = useStore(); const mic = useMic((b) => { setTake(b); set('review') })

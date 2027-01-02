@@ -77,8 +77,8 @@ export interface Voice { id: string; kind: 'idea' | 'mistake' | 'photo' | 'memor
 export interface Front { photo: string; src: string; w?: number; h?: number; en: string; ha: string; ord: number }
 export interface FamilyLink { person?: string; house?: number; who: string }
 /** A recording: a name said aloud, or a chapter of the story read by a real person. */
-export interface Sound { id: string; kind: 'name' | 'story' | 'other'; lang: Lang; person?: string; chapter?: string; title?: string; speaker: string; path: string; pub?: string; secs?: number; live: boolean; by_user?: string; who: string; at: string }
-export interface Reading { chapter: string; lang: Lang; speaker: string; url: string; secs?: number }
+export interface Sound { id: string; kind: 'name' | 'story' | 'other'; lang: Lang; person?: string; chapter?: string; title?: string; speaker: string; path: string; pub?: string; secs?: number; marks?: [number, number, number][]; live: boolean; by_user?: string; who: string; at: string }
+export interface Reading { chapter: string; lang: Lang; speaker: string; url: string; secs?: number; marks?: [number, number, number][] }
 export interface Merge { id: string; keep: string; gone: string; keep_name: string; gone_name: string; undone: boolean; at: string }
 export interface Rows { sounds: Sound; marriages: Marriage; studies: Study; jobs: Job; photos: Shot; posts: Post; lessons: Lesson; requests: Ask; tournaments: Tournament; cert_designs: CertDesign; certificates: Certificate; notices: Notice; honours: Honour; voices: Voice; gatherings: Gathering }
 export type RowName = keyof Rows
