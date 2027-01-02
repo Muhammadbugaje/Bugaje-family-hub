@@ -64,7 +64,19 @@ The story page `/film` is one long scroll through 3D scenes (`src/three/film.ts`
 ## Voices, recordings and the walk
 `tools/narrate.py` makes every voice in `public/narration`, with the moment each sentence begins in `marks.json`. Run `tools/heads.py` after it: that file is how the site finds which chapter an uploaded recording is. `src/lib/align.ts` lays a person's recording beside the computer's reading, in the browser, and the sentence times go in `sounds.marks`.
 
-The walk through the door is `public/gate/walk1/d` (wide) and `p` (phone). The address is kept for a year by browsers, so a new walk needs a new folder name, in `src/site/heroes.tsx` and `public/_headers`.
+The walk through the door is `public/gate/walk2/d` (wide) and `p` (phone), with `d-water.webp` and `p-water.webp` saying where the water is in each picture. The address is kept for a year by browsers, so a new walk needs a new folder name, in `src/site/walk.ts` and `public/_headers`. `src/site/walk.ts` plays it and keeps the water moving.
+
+It is made in Blender in three passes, then put together. Each frame is drawn as it is, then once more from under the water, and that second picture becomes the reflection:
+```
+export TEX=<Poly Haven textures> FOLK=<OUTDIR of people.py>
+Blender -b -P tools/blender/door.py -- 1280 800 0,2,4,...,198 FRAMES
+MIRROR=1 Blender -b -P tools/blender/door.py -- 640 400 0,2,4,...,198 MIRRORS
+MASK=1   Blender -b -P tools/blender/door.py -- 1280 800 0 MASKS
+CAM=1 python3 tools/blender/pool.py d FRAMES MIRRORS MASKS public/gate/walk2/d
+```
+The phone walk is the same with 640 1136 and `p`. The cameras go into `src/site/walkcam.ts`.
+
+`tools/blender/hill.py` makes `public/models/hill.mdl`: the rock ledges of "before him", the island of the family tree, and the far hills.
 
 `src/lib/look.ts` decides how rich the 3D is on a device. `/api/front` in the Worker answers every visitor from Cloudflare's memory, so a crowd costs the database one question a minute.
 

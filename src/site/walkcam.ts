@@ -1,0 +1,1 @@
+export const CAMS: Record<'d' | 'p', { at: number[][]; wet: number[] }> = { d: { at: Array.from({ length: 100 }, () => [0, -14, 1.6, 1, 0, 0, 0, 0, 1, 30]), wet: [] }, p: { at: Array.from({ length: 100 }, () => [0, -14, 1.6, 1, 0, 0, 0, 0, 1, 30]), wet: [] } }

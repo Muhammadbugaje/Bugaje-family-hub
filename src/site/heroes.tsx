@@ -4,16 +4,14 @@ import { lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesign, useList, useNumbers, usePic, usePublicTree, useStore, useT, useTell, type Design } from '../lib/store'
 import { sentences, usePlayer, useStory } from '../lib/player'
-import { thin } from '../lib/look'
 import { Btn, Lens, useStill } from '../ui/kit'
 import { Air } from '../ui/Air'
 import { Beat, Pin } from '../ui/scroll'
 import { drawTree, layoutTree, NIGHT } from '../ui/treeCanvas'
+import { film, type Roll } from './walk'
 const Scene3D = lazy(() => import('../three/Scene3D'))
 
 /* Seven ways to open the site. Each one is a scene that the visitor's own scroll plays, forwards and back. */
-/** How many pictures the walk through the door has, and the one where the door stands open and the yard is seen. */
-const FRAMES = 100
 const ONE = motionValue(1)
 export const NAME = 'Alhaji Muhammadu ɗan Giɗaɗo'
 const Life = () => <span className="num" style={{ whiteSpace: 'nowrap' }}>1901–1978</span>
@@ -27,27 +25,16 @@ function Him({ size = 'big', name, className = '' }: { size?: 'big' | 'mid' | 's
   const { t } = useT(); const pic = usePic(), own = useDesign().pics[HIS]
   return <figure className={`him ${size} ${own ? 'own' : ''} ${className}`}><span className="him-a"><img src={pic(HIS)} alt={t(`Portrait of ${NAME}`, `Hoton ${NAME}`)} /></span>{name && <figcaption><b>{NAME}</b><Life /></figcaption>}</figure>
 }
-/* The film of the door. Pictures are fetched once and unpacked only near where the visitor is, so a phone never holds all of them open. */
-function film(c: HTMLCanvasElement, still: boolean, own?: string) {
-  const g = c.getContext('2d', { alpha: false })!, dir = innerHeight > innerWidth * 1.1 ? 'p' : 'd'; const raw: (Blob | undefined)[] = [], open = new Map<number, ImageBitmap>(), busy = new Set<number>(); let want = 0, last = 0, live = true, rest = 0, pic: HTMLImageElement | null = null
-  const cover = (m: ImageBitmap | HTMLImageElement, w0: number, h0: number, a: number, z = 1) => { const W = c.width, H = c.height, k = Math.max(W / w0, H / h0) * z, w = w0 * k, h = h0 * k; g.globalAlpha = a; g.drawImage(m, (W - w) / 2, (H - h) / 2, w, h) }
-  const near = (i: number) => { for (let d = 0; d < FRAMES; d++) { if (open.has(i - d)) return i - d; if (open.has(i + d)) return i + d } return -1 }
-  /* Two neighbouring pictures are mixed while moving. At rest only one is shown, so edges are sharp. */
-  const draw = (settle = false) => {
-    if (!live) return; if (pic) { if (pic.naturalWidth) cover(pic, pic.naturalWidth, pic.naturalHeight, 1, 1 + (want / FRAMES) * 0.9); return }
-    const w = settle ? Math.round(want) : want, i = Math.floor(w), f = w - i, a = open.has(i) ? i : near(Math.round(want)); if (a < 0) return; const m = open.get(a)!; cover(m, m.width, m.height, 1); const n = open.get(i + 1); if (a === i && n && f > 0.03) cover(n, n.width, n.height, f); g.globalAlpha = 1
-  }
-  const unpack = () => { const up = want >= last ? 1 : -1; last = want; const i = Math.round(want); const ask: number[] = []; for (let d = 0; d <= 14; d++) ask.push(i + d * up); for (let d = 1; d <= 5; d++) ask.push(i - d * up); for (const n of ask) if (raw[n] && !open.has(n) && !busy.has(n) && busy.size < 5) { busy.add(n); void createImageBitmap(raw[n]!).then((b) => { busy.delete(n); if (!live) return b.close(); open.set(n, b); if (Math.abs(n - want) < 2 || open.size < 3) draw(true); unpack() }, () => busy.delete(n)) } for (const [n, b] of open) if (Math.abs(n - i) > 22) { b.close(); open.delete(n) } }
-  const load = async (i: number) => { try { const r = await fetch(`/gate/walk1/${dir}/${String(i).padStart(3, '0')}.webp`); if (r.ok) { raw[i] = await r.blob(); if (live) unpack() } } catch { /* the neighbours stand in for a missing one */ } }
-  const size = () => { const r = Math.min(devicePixelRatio, 1.6); c.width = c.clientWidth * r; c.height = c.clientHeight * r; draw() }
-  if (own) { pic = new Image(); pic.onload = () => draw(); pic.src = own } else void (async () => { if (still) { want = FRAMES - 1; await load(FRAMES - 1); return } await load(0); for (const step of thin() ? [16, 8, 4] : [16, 8, 4, 2, 1]) { const a: number[] = []; for (let i = 0; i < FRAMES; i += step) if (!raw[i]) a.push(i); for (let i = 0; i < a.length && live; i += 6) await Promise.all(a.slice(i, i + 6).map(load)) } })()
-  size(); addEventListener('resize', size)
-  return { to: (p: number) => { want = Math.max(0, Math.min(1, p)) * (FRAMES - 1); unpack(); draw(); clearTimeout(rest); rest = window.setTimeout(() => draw(true), 110) }, stop: () => { live = false; removeEventListener('resize', size); open.forEach((b) => b.close()); open.clear() } }
+/** The walk as a living background: part of the film, with its water, behind something else. */
+function Behind({ q, from, to, own }: { q: MotionValue<number>; from: number; to: number; own?: string }) {
+  const cv = useRef<HTMLCanvasElement>(null), roll = useRef<Roll>(), still = useStill(); const at = (v: number) => from + (to - from) * v
+  useEffect(() => { const f = film(cv.current!, still, own); roll.current = f; f.to(still ? 1 : at(q.get())); return () => f.stop() }, [still, own]); useMotionValueEvent(q, 'change', (v) => roll.current?.to(at(v)))
+  return <canvas ref={cv} className="bg sway" aria-hidden />
 }
 function DoorHero({ d }: { d: Design }) { return <Pin length={1080} lean={0.2} className="gate">{(p, q) => <DoorScene d={d} p={p} q={q} />}</Pin> }
 function DoorScene({ d, p, q }: { d: Design; p: MotionValue<number>; q: MotionValue<number> }) {
   const { shown: count } = useNumbers(d);
-  const { t, pick } = useT(); const pic = usePic(); const cv = useRef<HTMLCanvasElement>(null), roll = useRef<ReturnType<typeof film>>(); const still = useStill(); const own = d.pics['/gate/still.jpg']
+  const { t, pick } = useT(); const pic = usePic(); const cv = useRef<HTMLCanvasElement>(null), roll = useRef<Roll>(); const still = useStill(); const own = d.pics['/gate/still.jpg']
   useEffect(() => { const f = film(cv.current!, still, own); roll.current = f; f.to(still ? 1 : q.get() / 0.74); return () => f.stop() }, [still, own]); useMotionValueEvent(q, 'change', (v) => roll.current?.to(v / 0.74))
   const manO = useTransform(p, [0.68, 0.8], [0, 1]), manY = useTransform(p, [0.66, 0.9], [120, 0]), manS = useTransform(p, [0.66, 1], [0.9, 1.03]), glow = useTransform(p, [0.6, 0.85], [0, 1])
   return <><canvas ref={cv} className="sway" aria-hidden />{!still && !own && <Air leaves={20} dust={40} birds={5} lamps={() => (q.get() / 0.74) * 199} />}
@@ -65,7 +52,7 @@ function PortraitHero({ d }: { d: Design }) { return <Pin length={660} lean={0.1
 function PortraitScene({ d, p, q }: { d: Design; p: MotionValue<number>; q: MotionValue<number> }) {
   const { t, pick } = useT(); const pic = usePic(); const still = useStill(); const wide = innerWidth > 860; const facts = useList('line').filter((x) => x.big && +x.y >= 1901 && +x.y <= 1978).slice(0, 4); const n = facts.length || 1
   const k = useTransform(q, [0, 0.16, 0.84, 1], [0.9, 1.06, 1.24, 1]), x = useTransform(q, [0, 0.12, 0.2, 0.8, 0.9, 1], ['0vw', '0vw', wide ? '17vw' : '0vw', wide ? '17vw' : '0vw', '0vw', '0vw']), y = useTransform(q, [0, 0.12, 0.2, 0.8, 0.9], ['0vh', '0vh', wide ? '8vh' : '-9vh', wide ? '8vh' : '-9vh', '0vh']), ns = useTransform(q, [0, 0.2, 0.84, 1], [1, 1.5, 1.7, 1]), no = useTransform(q, [0, 0.16, 0.24, 0.82, 0.94], [1, 0.5, 0.12, 0.12, 1]), sun = useTransform(q, [0, 1], ['26%', '78%']), bg = useTransform(sun, (v) => `radial-gradient(58% 66% at ${v} 44%,#4386a6 0,#284083 42%,var(--indigo) 84%)`)
-  return <><motion.div style={{ position: 'absolute', inset: 0, background: bg }} /><motion.div className="name" style={{ scale: ns, opacity: no }} aria-hidden>{t('Magaji', 'Magaji')}</motion.div>
+  return <><motion.div style={{ position: 'absolute', inset: 0, background: bg }} /><Behind q={q} from={0} to={0.36} /><div className="veil" /><motion.div className="name" style={{ scale: ns, opacity: no }} aria-hidden>{t('Magaji', 'Magaji')}</motion.div>
     <motion.div style={{ position: 'absolute', inset: 0, scale: still ? 1 : k, x: still ? 0 : x, y: still ? 0 : y, transformOrigin: '50% 100%' }}>{d.pics[HIS] ? <div className="own-c"><Him /></div> : <img src={pic(HIS)} alt={NAME} style={{ transform: 'translateX(-50%)' }} />}</motion.div><div className="fade" /><Air leaves={0} dust={18} sparks={34} />
     {!still && facts.map((f, i) => <Beat key={f.y} p={p} from={0.2 + (i * 0.62) / n} to={0.2 + ((i + 1) * 0.62) / n} className="fact"><b className="num">{f.y}</b><p>{t(f.en, f.ha)}</p></Beat>)}
     <h1 className="sr">{pick(d.title)}</h1><Beat p={p} from={0} to={0.15} className="low"><HeroCard /></Beat>{!still && <Beat p={p} from={0.9} to={1.01} hold className="low"><HeroCard /></Beat>}{still && <div className="low"><HeroCard /></div>}</>
@@ -110,7 +97,7 @@ function Leaf({ p, a, b, z, n, total, front, back, cover }: { p: MotionValue<num
 function CourtHero({ d }: { d: Design }) { return <Pin length={1040} lean={0.14} className="h-court">{(p, q) => <CourtScene d={d} p={p} q={q} />}</Pin> }
 function CourtScene({ d, p, q }: { d: Design; p: MotionValue<number>; q: MotionValue<number> }) {
   const { t, pick } = useT(); const { shown: n } = useNumbers(d); const still = useStill(); const his = useHis(); const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); const play = usePlayer((s) => s.play)
-  const cv = useRef<HTMLCanvasElement>(null), roll = useRef<ReturnType<typeof film>>(), WALK = 0.66, own = d.pics['/gate/still.jpg']; useEffect(() => { const f = film(cv.current!, still, own); roll.current = f; f.to(still ? 1 : q.get() / WALK); return () => f.stop() }, [still, own]); useMotionValueEvent(q, 'change', (v) => roll.current?.to(v / WALK)); const dim = useTransform(q, [0.6, 0.78], [0, 1]), far = useTransform(q, [0.62, 1], [1, 1.06])
+  const cv = useRef<HTMLCanvasElement>(null), roll = useRef<Roll>(), WALK = 0.66, own = d.pics['/gate/still.jpg']; useEffect(() => { const f = film(cv.current!, still, own); roll.current = f; f.to(still ? 1 : q.get() / WALK); return () => f.stop() }, [still, own]); useMotionValueEvent(q, 'change', (v) => roll.current?.to(v / WALK)); const dim = useTransform(q, [0.6, 0.78], [0, 1]), far = useTransform(q, [0.62, 1], [1, 1.06])
   const R: [string, string, () => void][] = [[t('His life', 'Rayuwarsa'), t('From an orphan in Ƙusa to fifty years as Magaji', 'Daga maraya a Ƙusa zuwa shekara hamsin yana Magaji'), () => go('story')], [t('Forty houses', 'Gidaje arba’in'), t('One for each of his children', 'Ɗaya ga kowane ɗansa'), () => go('houses')], [t('The town', 'Garin Bugaje'), t('A wall, three gates and Doka Hill', 'Ganuwa, ƙofa uku da Tsaunin Doka'), () => go('town')], [t('Listen', 'Saurara'), t('The whole story, read aloud', 'Duk tarihin, ana karantawa'), () => void play(his)]]
   return <><motion.div className="walk" style={still ? undefined : { scale: far }}><canvas ref={cv} className="sway" role="img" aria-label={t('An artist’s picture of a Hausa gate at dawn and the compound behind it', 'Zanen ƙofar Hausawa da asuba da gidan da ke bayanta')} /></motion.div>{!still && !own && <Air leaves={16} dust={44} birds={5} lamps={() => (q.get() / WALK) * 199} />}<motion.div className="dusk" style={still ? undefined : { opacity: dim }} /><div className="fade" />
     {!still && <><Beat p={p} from={0} to={0.13} className="tx"><h1>{pick(d.title)}</h1><p className="lead" style={{ color: '#fff', marginTop: 14 }}>{pick(d.line)}</p></Beat><Beat p={p} from={0.17} to={0.29} className="hush"><p>{t('Behind this door is one man’s family.', 'A bayan wannan ƙofa akwai zuri’ar mutum ɗaya.')}</p></Beat><Beat p={p} from={0.32} to={0.45} className="hush"><p>{t('It began with a student who rode east because his teacher asked him to.', 'Ta fara ne da wani ɗalibi da ya hau doki ya nufi gabas domin malaminsa ya umarce shi.')}</p></Beat><Beat p={p} from={0.47} to={0.63} className="hush with" y={90}><Him name /><p>{t(`Today ${n.children} houses carry his name.`, `Yau gidaje ${n.children} suna ɗauke da sunansa.`)}</p></Beat></>}
@@ -120,8 +107,8 @@ function CourtScene({ d, p, q }: { d: Design; p: MotionValue<number>; q: MotionV
 function ListenHero({ d }: { d: Design }) { return <Pin length={720} lean={0.05} className="h-lis">{(p, q) => <ListenScene d={d} p={p} q={q} />}</Pin> }
 function ListenScene({ d, p, q: alive }: { d: Design; p: MotionValue<number>; q: MotionValue<number> }) {
   const { t, pick } = useT(), lang = useTell(); const pic = usePic(); const story = useStory(); const his = useHis(); const q = usePlayer(); const still = useStill(); const lines = useMemo(() => ['roots', 'kusa', 'boyhood', 'magaji', 'giving', 'learning', 'town', 'together'].map((id) => story.find((c) => c.id === id)).filter((c) => !!c).map((c) => { const [x, y] = sentences(c!.p[0][lang]); return x.length < 45 && y ? `${x} ${y}` : x }), [story, lang]); const para = q.at[0] >= 0 ? story[q.ch]?.p[q.at[0]] : null, say = para ? sentences(para[lang])[q.at[1]] : null
-  const y = useTransform(p, (v) => `${-v * (lines.length - 1) * 100}%`), zoom = useTransform(alive, [0, 1], [1.05, 1.35]), turn = useTransform(p, [0, 1], [0, 140])
-  return <><motion.img className="bg sway" src={pic('/gate/court.jpg')} alt="" style={{ scale: zoom }} /><div className="shade" /><Air leaves={8} dust={10} sparks={40} /><h1 className="sr">{pick(d.title)}</h1><div className="disc"><motion.svg className="wheel" viewBox="0 0 200 200" style={{ rotate: turn }} aria-hidden>{Array.from({ length: 72 }, (_, i) => <line key={i} x1="100" y1={i % 6 ? 8 : 3} x2="100" y2="14" transform={`rotate(${i * 5} 100 100)`} stroke="#efc46a" strokeWidth={i % 6 ? 1 : 2.2} strokeLinecap="round" opacity={i % 6 ? 0.55 : 1} />)}</motion.svg><img src={d.pics[HIS] ?? pic('/img/portrait.jpg')} alt={NAME} /></div>
+  const y = useTransform(p, (v) => `${-v * (lines.length - 1) * 100}%`), turn = useTransform(p, [0, 1], [0, 140])
+  return <><Behind q={alive} from={0.62} to={1} own={d.pics['/gate/court.jpg']} /><div className="shade" /><Air leaves={8} dust={10} sparks={40} /><h1 className="sr">{pick(d.title)}</h1><div className="disc"><motion.svg className="wheel" viewBox="0 0 200 200" style={{ rotate: turn }} aria-hidden>{Array.from({ length: 72 }, (_, i) => <line key={i} x1="100" y1={i % 6 ? 8 : 3} x2="100" y2="14" transform={`rotate(${i * 5} 100 100)`} stroke="#efc46a" strokeWidth={i % 6 ? 1 : 2.2} strokeLinecap="round" opacity={i % 6 ? 0.55 : 1} />)}</motion.svg><img src={d.pics[HIS] ?? pic('/img/portrait.jpg')} alt={NAME} /></div>
     <div className="lyr">{say ? <AnimatePresence mode="wait"><motion.p key={say} className="on" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.26 }}>{say}</motion.p></AnimatePresence> : <motion.div style={still ? undefined : { y }}>{(still ? lines.slice(0, 1) : lines).map((l, i) => <Lyric key={i} p={p} i={i} n={lines.length}>{l}</Lyric>)}</motion.div>}</div>
     <div className="low" style={{ bottom: 34 }}><Lens className="clear cap" radius={36}><Btn kind="none" icon onClick={() => q.next(-1)} aria-label={t('Previous chapter', 'Babin baya')}><SkipBack /></Btn><Btn kind="white" size="big" onClick={() => (q.shown ? q.toggle() : void q.play(his))}>{q.playing ? <Pause /> : <Play />}{q.playing ? t('Pause', 'Dakata') : t('Hear his story', 'Saurari tarihinsa')}</Btn><Btn kind="none" icon onClick={() => q.next(1)} aria-label={t('Next chapter', 'Babi na gaba')}><SkipForward /></Btn></Lens></div></>
 }

@@ -1,5 +1,5 @@
 /* Keeps the site's own files so it opens quickly and without internet. Nothing private is ever kept here: names, photographs and recordings live on another address, and this file leaves those alone. */
-const V = 'bugaje-2', SHELL = V + '-shell', FILES = 'bugaje-files', WALK = 'bugaje-walk', VOICE = 'bugaje-voice', MOST = 260
+const V = 'bugaje-2', SHELL = V + '-shell', FILES = 'bugaje-files', WALK = 'bugaje-walk2', VOICE = 'bugaje-voice', MOST = 260
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest', '/brand/app-192.png']))) })
 self.addEventListener('activate', (e) => { e.waitUntil((async () => { for (const k of await caches.keys()) if (![SHELL, FILES, WALK, VOICE].includes(k) && k.startsWith('bugaje-')) await caches.delete(k); const c = await caches.open(FILES); for (const q of await c.keys()) if (/^\/gate\//.test(new URL(q.url).pathname)) await c.delete(q); await self.clients.claim() })()) })
 self.addEventListener('message', (e) => { if (e.data === 'now') self.skipWaiting() })

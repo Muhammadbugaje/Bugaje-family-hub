@@ -50,6 +50,21 @@ export function walls(U: Uni): THREE.MeshStandardMaterial {
 }
 
 /* ---- Water ---- */
+/** Rock, trodden earth and short grass, for the models of hill.mdl. The paint says which of them a place is; the grain, the cracks, the pebbles and the wet edge are worked out here, so they stay sharp up close. */
+export function crag(U: Uni, wet: number): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW,vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 wq=vec4(transformed,1.); vec3 wn3=objectNormal;\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq; wn3=mat3(instanceMatrix)*wn3;\n#endif\n wq=modelMatrix*wq; vW=wq.xyz; vWn=normalize(mat3(modelMatrix)*wn3);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW,vWn; ${NOISE} vec2 face(){ vec3 a=abs(vWn); return a.y>.62?vW.xz:a.x>a.z?vW.zy:vW.xy; }
+      float crack(vec2 p){ vec2 q=p+vec2(fb(p*1.9),fb(p*1.9+5.))*.55; float k=min(abs(vn(q*vec2(.9,1.5)+7.)-.5),abs(vn(q*vec2(2.1,1.1)+3.)-.5)+.012); return smoothstep(.03,.0,k)*smoothstep(.35,.6,fb(p*.7+2.)); } float high(vec2 p,float up,float gr){ float rock=fb(p*vec2(1.5,2.6))*.9+vn(p*9.)*.13-crack(p)*.5+.16*sin(p.y*9.+fb(p*1.1)*7.)*(1.-up); float soil=fb(p*2.6)*.35+smoothstep(.74,.84,vn(p*13.))*.12+vn(p*31.)*.07; float turf=vn(p*vec2(23.,17.))*.34+fb(p*3.)*.35; return mix(mix(rock,soil,up),turf,gr); }`)
+      .replace('#include <color_fragment>', `vec3 paint=pow(vColor.rgb,vec3(2.2)); vec2 fp=face(); float near=smoothstep(52.,9.,vViewPosition.z), up=smoothstep(.55,.85,vWn.y), gr=smoothstep(.0,.1,vColor.g-vColor.r+.02+(vn(vW.xz*3.1)-.5)*.16)*smoothstep(.3,.7,vWn.y), ho=high(fp,up,gr);
+        paint*=mix(1.,.45+1.15*ho,near*.9); paint*=1.-crack(fp)*.6*(1.-up)*near; paint=mix(paint,paint*vec3(1.35,1.25,1.1),smoothstep(.74,.84,vn(fp*13.))*up*(1.-gr)*near*.55); vec3 blade=mix(vec3(.075,.115,.022),vec3(.24,.27,.06),vn(vW.xz*vec2(31.,13.))*.65+vn(vW.xz*1.3)*.35); paint=mix(paint,blade,gr*.8);
+        float damp=smoothstep(${(wet + 0.5).toFixed(2)},${(wet + 0.06).toFixed(2)},vW.y+(vn(vW.xz*1.7)-.5)*.3); paint*=mix(1.,.42,damp); diffuseColor.rgb*=paint; diffuseColor.a=1.;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.96,.34,damp);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nif(near>.02){ float e=.035; vec2 g=vec2(high(fp+vec2(e,0.),up,gr)-ho,high(fp+vec2(0.,e),up,gr)-ho)/e; vec3 tx=normalize(cross(vec3(0.,1.,.01),normal)), ty=cross(normal,tx); normal=normalize(normal-(tx*g.x+ty*g.y)*mix(.3,.17,up)*near); }`)
+      .replace('#include <opaque_fragment>', 'outgoingLight=clamp(outgoingLight,vec3(0.),vec3(3.)); if(!(outgoingLight.r+outgoingLight.g+outgoingLight.b<9.5)) outgoingLight=vec3(.2);\n#include <opaque_fragment>')
+  }; return m
+}
 export interface Mirror { tex: THREE.IUniform; mat: THREE.IUniform; on: THREE.IUniform; draw: (G: THREE.WebGLRenderer, S: THREE.Scene, C: THREE.PerspectiveCamera, y: number, hide: THREE.Object3D[]) => void; size: (w: number, h: number) => void; free: () => void }
 /** The world seen upside down in still water. Drawn small, because ripples hide the difference. */
 export function mirror(): Mirror {
@@ -61,15 +76,21 @@ export function mirror(): Mirror {
       const vis = hide.map((o) => o.visible); hide.forEach((o) => (o.visible = false)); G.setRenderTarget(rt); G.clear(); G.render(S, D); G.setRenderTarget(null); hide.forEach((o, i) => (o.visible = vis[i])) } }
 }
 /** Waves of several lengths crossing each other, the bank mirrored in them, the bed showing through at the edge, foam where they break and the sun in pieces on top. */
-export const waterFrag = (fog: string) => `uniform vec3 uLow,uTop,uSun; uniform vec4 uBox; uniform float uDay,uT,uMir; uniform sampler2D tMir; uniform mat4 mMir; varying vec3 w; varying float d; varying vec2 v; ${NOISE} ${fog}
+export const waterFrag = (fog: string, /** How far from the bank a place is, for water that is not a box. */ shore?: string, more = '') => `${more} uniform vec3 uLow,uTop,uSun; uniform float uGloss; uniform vec4 uBox; uniform float uDay,uT,uMir; uniform sampler2D tMir; uniform mat4 mMir; varying vec3 w; varying float d; varying vec2 v; ${NOISE} ${fog}
   vec2 wave(vec2 p,vec2 k,float s,float a){ float f=dot(p,k)+uT*s; return k*a*cos(f)*exp(sin(f)-1.); }
-  void main(){ vec2 e=uBox.zw*.5-abs(v); float raw=min(e.x,e.y)+(fb(w.xz*.3)-.5)*4.2, lap=.16*sin(uT*.8+w.x*.35+w.z*.2), edge=raw+lap; float a=smoothstep(.0,.35,edge); if(a<.01) discard;
+  void main(){ ${shore ? `float raw=${shore},` : 'vec2 e=uBox.zw*.5-abs(v); float raw=min(e.x,e.y)+(fb(w.xz*.3)-.5)*4.2,'} lap=.16*sin(uT*.8+w.x*.35+w.z*.2), edge=raw+lap; float a=smoothstep(.0,.35,edge); if(a<.01) discard;
     float far=smoothstep(8.,62.,d); vec2 warp=vec2(vn(w.xz*.6+uT*.1),vn(w.zx*.6-uT*.1))*1.6, p=w.xz+warp; vec2 g=wave(p,vec2(.9,.5),1.1,.05)+wave(p,vec2(-.7,1.3),1.4,.045)+wave(p,vec2(2.1,1.7),2.1,.022)+wave(p,vec2(-2.9,1.1),2.6,.016); { vec2 q=w.xz*3.1+vec2(uT*.7,-uT*.4); float n0=vn(q); g+=vec2(vn(q+vec2(.12,0.))-n0,vn(q+vec2(0.,.12))-n0)*.42*(1.-far); q=w.xz*8.3-vec2(uT*.9,uT*1.1); n0=vn(q); g+=vec2(vn(q+vec2(.15,0.))-n0,vn(q+vec2(0.,.15))-n0)*.24*(1.-smoothstep(4.,26.,d)); }
     vec3 N=normalize(vec3(-g.x,1.,-g.y)), E=normalize(cameraPosition-w); float F=.02+.98*pow(1.-clamp(dot(N,E),0.,1.),5.); F=mix(min(F,.8),min(F,.6),far);
-    vec3 R=reflect(-E,N); R.y=abs(R.y); vec3 sky=mix(uLow,uTop,smoothstep(0.,.55,R.y)); if(uMir>.5){ vec4 c=mMir*vec4(w,1.); vec2 uv=c.xy/c.w+N.xz*vec2(.5,.9)*mix(.22,.07,far); vec3 m=texture2D(tMir,clamp(uv,vec2(.002),vec2(.998))).rgb; sky=mix(sky,m,.93); } sky*=min(1.,.8/max(.001,max(sky.r,max(sky.g,sky.b))));
+    vec3 R=reflect(-E,N); R.y=abs(R.y); vec3 sky=mix(uLow,uTop,smoothstep(0.,.55,R.y)); if(uMir>.5){ vec4 c=mMir*vec4(w,1.); vec2 uv=c.xy/c.w+N.xz*vec2(.5,.9)*mix(.22,.07,far)*(1.-uGloss*1.1); vec3 m=texture2D(tMir,clamp(uv,vec2(.002),vec2(.998))).rgb; sky=mix(sky,m,.93); } sky*=min(1.,.8/max(.001,max(sky.r,max(sky.g,sky.b)))); sky*=1.+uGloss*.9;
     float deep=smoothstep(.1,5.5,raw); vec3 bed=mix(vec3(.62,.50,.33),vec3(.35,.37,.24),smoothstep(0.,2.2,raw))*(.8+.4*fb(w.xz*1.9+g*3.)); float ca=pow(vn(w.xz*2.4+g*6.+uT*.35)*vn(w.xz*2.9-uT*.3),1.)*2.; bed+=uSun*ca*.16*(1.-deep)*uDay; vec3 body=mix(bed,mix(vec3(.07,.21,.23),uTop*.32+vec3(.02,.1,.1),.45),deep)*mix(.14,1.,uDay);
-    vec3 c=mix(body,sky,clamp(F*1.25+.1*far,0.,1.)); vec3 L=normalize(vec3(-.55,.3,-.8)), H=normalize(L+E); float sp=pow(max(0.,dot(N,H)),260.)*2.2+pow(max(0.,dot(N,H)),40.)*.1; c+=uSun*sp*mix(.45,1.,uDay)*smoothstep(95.,12.,d);
+    vec3 c=mix(body,sky,clamp(F*1.25+.1*far+uGloss,0.,1.)); vec3 L=normalize(vec3(-.55,.3,-.8)), H=normalize(L+E); float sp=pow(max(0.,dot(N,H)),260.)*2.2+pow(max(0.,dot(N,H)),40.)*.1; c+=uSun*sp*mix(.45,1.,uDay)*smoothstep(95.,12.,d);
     float fo=fb(w.xz*2.3+vec2(uT*.16,-uT*.1)+g*2.), line=smoothstep(1.0,.12,edge+fo*.7)+.55*smoothstep(.12,.0,abs(edge-1.25-.35*sin(uT*.6+w.x*.3))-fo*.12); c=mix(c,vec3(.93,.94,.9)*mix(.26,1.,uDay),clamp(line*smoothstep(.28,.62,fo),0.,1.)*.62*(1.-far)); gl_FragColor=vec4(dim(c,d),a*mix(.72,1.,smoothstep(.0,1.4,edge))); }`
+
+/** Open water of any shape. `shore` is GLSL for how far inside the bank a place is. */
+export function lake(U: Uni, o: { r: number; shore: string; fog: string; glass: Mirror | null; more?: string; fade?: string; uniforms?: Uni }): THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial> {
+  const g = new THREE.CircleGeometry(o.r, 128).rotateX(-Math.PI / 2), m = new THREE.ShaderMaterial({ uniforms: { ...U, ...o.uniforms, uBox: { value: new THREE.Vector4() }, tMir: o.glass?.tex ?? { value: null }, mMir: o.glass?.mat ?? { value: new THREE.Matrix4() }, uMir: o.glass?.on ?? { value: 0 } }, transparent: true, vertexShader: 'varying vec3 w; varying vec2 v; varying float d; void main(){ v=position.xz; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; vec4 m=viewMatrix*p; d=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: waterFrag(o.fog, o.shore, o.more).replace(/\}\s*$/, `${o.fade ? `gl_FragColor.a*=${o.fade};` : ''} }`) })
+  const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = -4; return q
+}
 
 /* ---- Small things in the air ---- */
 export interface Puff { /** Where it starts. */ x: number; y: number; z: number; /** Which way it is going, and how it runs there and back again. */ r?: number; sp?: number; len?: number; ph?: number; kind: 'dust' | 'smoke' | 'spray' | 'spark'; n: number; w?: number }

@@ -124,3 +124,4 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(pointer:coarse){.b.small,.townmap button,.spots button{min-height:44px}}
 /* The bottom of an opening is kept clear for the auto-scroll button. */
 .pin .low{bottom:88px!important}.gate .man,.h-port .pin>div img{translate:0 -42px}.yr2 p{bottom:max(17vh,172px)}
+@media(min-width:861px){.h-tree .fade{height:100%;background:radial-gradient(62% 78% at 0 100%,color-mix(in srgb,var(--indigo) 88%,transparent),transparent)}}@media(max-width:860px){.h-tree .fade{height:40%;background:linear-gradient(transparent,color-mix(in srgb,var(--indigo) 74%,transparent))}}
