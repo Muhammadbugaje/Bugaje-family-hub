@@ -3,7 +3,7 @@ import { CAMS } from './walkcam'
 /* The film of the door, and the water in it. The pictures come from Blender (tools/blender/door.py). Beside them lies one small picture that says where the water is in each of them, and a list of where the camera stood.
    From those the graphics card works out which spot of the pool every point on the screen is looking at, so ripples run over it, keep running when nobody scrolls, and spread from a finger.
    Pictures are fetched once and unpacked only near where the visitor is, so a phone never holds all of them open. */
-export const FRAMES = 100, WALK = 'walk1'
+export const FRAMES = 100, WALK = 'walk2'
 const WZ = -0.2
 const VERT = 'attribute vec2 p; varying vec2 v; void main(){ v=p*.5+.5; gl_Position=vec4(p,0.,1.); }'
 const FRAG = `precision highp float; varying vec2 v; uniform sampler2D a,b,mk; uniform float f,t,i,live,asp; uniform vec2 fit; uniform vec3 P,R,Q; uniform float W; uniform vec4 D[5];
@@ -14,9 +14,9 @@ vec2 wave(vec2 p,vec2 k,float s,float g){ return k*g*cos(dot(p,k)+t*s); }
 void main(){ vec2 u=(v-.5)*fit+.5; float m=live*wet(u); if(m<.03){ gl_FragColor=vec4(film(u),1.); return; }
   vec3 F=cross(Q,R), d=F+R*(u.x-.5)*W+Q*(u.y-.5)*W*asp; float s=(${WZ.toFixed(2)}-P.z)/min(d.z,-.004); vec2 w=P.xy+d.xy*s; float far=smoothstep(2.,26.,s);
   vec2 g=wave(w,vec2(1.3,2.1),1.3,.011)+wave(w,vec2(-2.3,1.7),1.7,.009)+wave(w,vec2(4.1,-3.2),2.6,.0045)+wave(w,vec2(-3.4,-6.3),3.3,.003); vec2 q=w*2.6+vec2(t*.35,-t*.22); float z=n(q); g+=(vec2(n(q+vec2(.2,0.))-z,n(q+vec2(0.,.2))-z))*.085*(1.-far*.7);
-  float ring=0.; for(int k=0;k<5;k++){ float e=t-D[k].z; if(e>0.&&e<4.5){ vec2 o=w-D[k].xy; float l=length(o)+1e-3, x=l-e*.85, c=exp(-x*x*9.)*exp(-e*1.05)*D[k].w; g+=o/l*cos(x*17.)*c*.16; ring+=max(0.,sin(x*17.))*c; } }
+  float still=smoothstep(-1.,1.,w.y); g*=1.-still*.68; float ring=0.; for(int k=0;k<5;k++){ float e=t-D[k].z; if(e>0.&&e<4.5){ vec2 o=w-D[k].xy; float l=length(o)+1e-3, x=l-e*.85, c=exp(-x*x*9.)*exp(-e*1.05)*D[k].w; g+=o/l*cos(x*17.)*c*.16; ring+=max(0.,sin(x*17.))*c; } }
   vec2 off=vec2(g.x*.34,g.y*.62)*mix(1.,.45,far); off*=wet(u+off)*smoothstep(.03,.5,m); vec3 c=film(u+off); float l=dot(c,vec3(.3,.59,.11));
-  float gl=pow(n(w*7.+vec2(t*1.1,t*.7))*n(w*9.-vec2(t*.9,-t*1.3)),3.)*9.; c+=c*(gl*smoothstep(.35,.95,l)*.75+ring*.5)*(1.-far*.5)*m; c*=1.+(g.y*1.6)*m; gl_FragColor=vec4(c,1.); }`
+  float gl=pow(n(w*7.+vec2(t*1.1,t*.7))*n(w*9.-vec2(t*.9,-t*1.3)),3.)*9.; c+=c*(gl*smoothstep(.35,.95,l)*.75*(1.-still*.86)+ring*.5)*(1.-far*.5)*m; c*=1.+(g.y*1.6)*m; gl_FragColor=vec4(c,1.); }`
 export interface Roll { to: (p: number) => void; stop: () => void }
 export function film(c: HTMLCanvasElement, still: boolean, own?: string): Roll {
   const dir = innerHeight > innerWidth * 1.1 ? 'p' : 'd', at = `/gate/${WALK}`; const raw: (Blob | undefined)[] = [], open = new Map<number, ImageBitmap>(), busy = new Set<number>(); let want = 0, last = 0, live = true, rest = 0, pic: HTMLImageElement | null = null, seen = true, raf = 0

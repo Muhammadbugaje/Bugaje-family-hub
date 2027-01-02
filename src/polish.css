@@ -125,3 +125,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* The bottom of an opening is kept clear for the auto-scroll button. */
 .pin .low{bottom:88px!important}.gate .man,.h-port .pin>div img{translate:0 -42px}.yr2 p{bottom:max(17vh,172px)}
 @media(min-width:861px){.h-tree .fade{height:100%;background:radial-gradient(62% 78% at 0 100%,color-mix(in srgb,var(--indigo) 88%,transparent),transparent)}}@media(max-width:860px){.h-tree .fade{height:40%;background:linear-gradient(transparent,color-mix(in srgb,var(--indigo) 74%,transparent))}}
+@media(min-width:861px){.gate .tx::before{inset:40% 0 0;background:radial-gradient(52% 92% at 0 100%,rgba(18,10,34,.78),rgba(18,10,34,.34) 58%,transparent),linear-gradient(transparent 62%,rgba(18,10,34,.34))}}
+@media(min-width:861px){.h-court .fade{height:60%;background:radial-gradient(52% 92% at 0 100%,color-mix(in srgb,var(--indigo) 84%,transparent),color-mix(in srgb,var(--indigo) 36%,transparent) 58%,transparent),linear-gradient(transparent 55%,color-mix(in srgb,var(--indigo) 42%,transparent))}}@media(max-width:860px){.h-court .fade{background:linear-gradient(transparent,color-mix(in srgb,var(--indigo) 80%,transparent))}}
