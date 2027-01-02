@@ -6,3 +6,4 @@ dist
 # Names of living family members. Never commit: they live in the database.
 /data
 tsconfig.tsbuildinfo
+__pycache__/

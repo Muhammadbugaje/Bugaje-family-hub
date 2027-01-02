@@ -24,6 +24,7 @@ export const VOICES: { id: string; lang: Lang; name: string; en: string; ha: str
   { id: 'ladi', lang: 'ha', name: 'Malama Ladi', en: 'A warm woman’s voice that rises and falls', ha: 'Muryar mace mai hawa da sauka' },
   { id: 'talatu', lang: 'ha', name: 'Malama Talatu', en: 'A lively woman’s voice, unhurried', ha: 'Muryar mace mai kuzari, ba gaggawa' },
   { id: 'jummai', lang: 'ha', name: 'Malama Jummai', en: 'A low, calm woman’s voice', ha: 'Muryar mace ƙasa-ƙasa, a natse' },
+  { id: 'cora', lang: 'en', name: 'Cora', en: 'A British woman who reads old books', ha: 'Mace ’yar Birtaniya mai karatun tsofaffin littattafai' },
   { id: 'alan', lang: 'en', name: 'Alan', en: 'A deep British man’s voice', ha: 'Namiji ɗan Birtaniya mai zurfin murya' },
   { id: 'john', lang: 'en', name: 'John', en: 'An American man, plain and steady', ha: 'Namiji Ba’amurke, a natse' },
 ]
