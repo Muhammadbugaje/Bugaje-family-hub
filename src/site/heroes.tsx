@@ -31,7 +31,7 @@ function Behind({ q, from, to, own }: { q: MotionValue<number>; from: number; to
   useEffect(() => { const f = film(cv.current!, still, own); roll.current = f; f.to(still ? 1 : at(q.get())); return () => f.stop() }, [still, own]); useMotionValueEvent(q, 'change', (v) => roll.current?.to(at(v)))
   return <canvas ref={cv} className="bg sway" aria-hidden />
 }
-function DoorHero({ d }: { d: Design }) { return <Pin length={1080} lean={0.2} className="gate">{(p, q) => <DoorScene d={d} p={p} q={q} />}</Pin> }
+function DoorHero({ d }: { d: Design }) { return <Pin length={1080} lean={0.07} className="gate">{(p, q) => <DoorScene d={d} p={p} q={q} />}</Pin> }
 function DoorScene({ d, p, q }: { d: Design; p: MotionValue<number>; q: MotionValue<number> }) {
   const { shown: count } = useNumbers(d);
   const { t, pick } = useT(); const pic = usePic(); const cv = useRef<HTMLCanvasElement>(null), roll = useRef<Roll>(); const still = useStill(); const own = d.pics['/gate/still.jpg']
@@ -94,7 +94,7 @@ function BookScene({ d, p, q }: { d: Design; p: MotionValue<number>; q: MotionVa
 }
 function Leaf({ p, a, b, z, n, total, front, back, cover }: { p: MotionValue<number> | null; a: number; b: number; z: number; n: number; total: number; front: React.ReactNode; back: React.ReactNode; cover?: boolean }) { const src = p ?? undefined; const r = useTransform(src ?? ONE, [a, b], [0, -180]); const zi = useTransform(r, (v) => (v < -90 ? n + 20 : z + total)); const pe = useTransform(r, (v) => (v < -90 ? 'none' : 'auto')), pb = useTransform(r, (v) => (v < -90 ? 'auto' : 'none')); return <motion.div className={`leaf ${cover ? 'cover' : ''}`} style={{ rotateY: r, zIndex: zi }}><motion.div className="pg f" style={{ pointerEvents: pe as never }}>{front}</motion.div><motion.div className="pg b" style={{ pointerEvents: pb as never }}>{back}</motion.div></motion.div> }
 /* ---- The courtyard: through the gate at night, into the yard at dawn, and the rooms open one after another. ---- */
-function CourtHero({ d }: { d: Design }) { return <Pin length={1040} lean={0.14} className="h-court">{(p, q) => <CourtScene d={d} p={p} q={q} />}</Pin> }
+function CourtHero({ d }: { d: Design }) { return <Pin length={1040} lean={0.07} className="h-court">{(p, q) => <CourtScene d={d} p={p} q={q} />}</Pin> }
 function CourtScene({ d, p, q }: { d: Design; p: MotionValue<number>; q: MotionValue<number> }) {
   const { t, pick } = useT(); const { shown: n } = useNumbers(d); const still = useStill(); const his = useHis(); const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); const play = usePlayer((s) => s.play)
   const cv = useRef<HTMLCanvasElement>(null), roll = useRef<Roll>(), WALK = 0.66, own = d.pics['/gate/still.jpg']; useEffect(() => { const f = film(cv.current!, still, own); roll.current = f; f.to(still ? 1 : q.get() / WALK); return () => f.stop() }, [still, own]); useMotionValueEvent(q, 'change', (v) => roll.current?.to(v / WALK)); const dim = useTransform(q, [0.6, 0.78], [0, 1]), far = useTransform(q, [0.62, 1], [1, 1.06])
