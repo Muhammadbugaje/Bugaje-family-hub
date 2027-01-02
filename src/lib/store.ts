@@ -28,6 +28,8 @@ export interface Design {
   /** Everything the family has changed: words by their English original, pictures by their first address, whole lists, and the story. */
   texts: Record<string, [string, string]>; pics: Record<string, string>; lists: Partial<Lists>; story: Chapter[] | null; parts: Part[] | null
   /** The invitation and the new-code message, where the admin has rewritten them. */
+  /** How fast pages and the film scroll by themselves, for everyone. 1 is the first pace. */ ride?: number
+  /** Computer voices the admin has put away, and the voice each language starts with. */ hushed?: string[]; lead?: Partial<Record<Lang, string>>
   letters?: Partial<Record<'new' | 'again', Partial<Record<Lang, Partial<Letter>>>>>
 }
 export const LAYOUT_SECTIONS: Record<LayoutId, SectionId[]> = {
@@ -100,7 +102,7 @@ async function reading(uid: string): Promise<Reading4 | null> {
 }
 
 interface State {
-  lang: Lang; design: Design; draft: Design; pub?: PublicFamily; voice: { en: string; ha: string }; rate: number; useOwn: boolean; learned: Record<string, number>; heard?: { ch: number; para: number }; themeOwn?: 'light' | 'dark'; /** The visitor has agreed to load Google's map. */ maps?: boolean; /** How this person last looked at the tree and the houses. */ view3?: boolean; house3?: boolean
+  lang: Lang; design: Design; draft: Design; pub?: PublicFamily; voice: { en: string; ha: string }; /** The language the story is told in, when it is not the language of the site. */ tell?: Lang; rate: number; useOwn: boolean; learned: Record<string, number>; heard?: { ch: number; para: number }; themeOwn?: 'light' | 'dark'; /** The visitor has agreed to load Google's map. */ maps?: boolean; /** How this person last looked at the tree and the houses. */ view3?: boolean; house3?: boolean
   access: Access; /** The one-time code ran out before it was used. */ codeOld?: boolean; uid?: string; email?: string; name?: string; role: Role | null; me?: string; house?: number; acting?: { id: string; why: string; until: number }; ready: boolean
   people: Person[]; wives: Wife[]; questions: Question[]; changes: Change[]; log: LogRow[]; gatherings: Gathering[]; versions: { id: number; at: string; design: Design }[]; members: Member[];
   marriages: Marriage[]; studies: Study[]; jobs: Job[]; photos: Shot[]; knows: Know[]; posts: Post[]; lessons: Lesson[]; learners: Learner[]; links: FamilyLink[]; /** The admin has joined this account to `me`. */ meOk?: boolean; may: May[]
@@ -120,7 +122,7 @@ const EMPTY = { uid: undefined, email: undefined, name: undefined, role: null, m
 const done = (r: { error: unknown }) => { if (r.error) console.warn(r.error); return !r.error }
 
 export const useStore = create<State>()(persist((set, get) => ({
-  lang: 'en', design: DEFAULT, draft: DEFAULT, voice: { en: 'alan', ha: 'garba' }, rate: 1, useOwn: true, learned: {}, finds: [], front: [], readings: [], access: 'loading', ...EMPTY,
+  lang: 'en', design: DEFAULT, draft: DEFAULT, voice: { en: '', ha: '' }, rate: 1, useOwn: true, learned: {}, finds: [], front: [], readings: [], access: 'loading', ...EMPTY,
   set: (p) => set(p),
   /* A visitor is answered by the edge of the network, which holds one copy for everyone. Someone who may just have changed something asks the database itself. */
   loadPublic: async () => {
@@ -226,11 +228,13 @@ export const useStore = create<State>()(persist((set, get) => ({
   dropGathering: async (id) => { const y = done(await db.from('gatherings').delete().eq('id', id)); await get().loadFamily(); return y },
   coming: async (id, yes) => { const y = done(yes ? await db.from('rsvps').insert({ gathering: id }) : await db.from('rsvps').delete().eq('gathering', id).eq('user_id', get().uid!)); await get().loadFamily(); return y },
 /* Only the look and personal settings stay on the device. Family records never do, because phones are shared. */
-}), { name: 'bugaje.hub.v2', merge: (p, c) => { const o = (p ?? {}) as Partial<State>; return { ...c, ...o, design: whole(o.design), draft: whole(o.draft) } }, partialize: (s) => ({ lang: s.lang, design: s.design, draft: s.draft, pub: s.pub, voice: s.voice, rate: s.rate, useOwn: s.useOwn, learned: s.learned, heard: s.heard, themeOwn: s.themeOwn, maps: s.maps, view3: s.view3, house3: s.house3, finds: s.finds }) as State }))
+}), { name: 'bugaje.hub.v2', merge: (p, c) => { const o = (p ?? {}) as Partial<State>; return { ...c, ...o, design: whole(o.design), draft: whole(o.draft) } }, partialize: (s) => ({ lang: s.lang, design: s.design, draft: s.draft, pub: s.pub, voice: s.voice, tell: s.tell, rate: s.rate, useOwn: s.useOwn, learned: s.learned, heard: s.heard, themeOwn: s.themeOwn, maps: s.maps, view3: s.view3, house3: s.house3, finds: s.finds }) as State }))
 
 localStorage.removeItem('bugaje.home.v1')
 window.addEventListener('storage', (e) => { if (e.key === 'bugaje.hub.v2') void useStore.persist.rehydrate() })
 db.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') { forget(); forgetShots(); useStore.setState({ ...EMPTY, access: 'out' }) } })
+/* A page left open keeps its numbers right: a child added in one house shows on every open front page within two minutes. */
+let fresh = Date.now(); const again = () => { if (!document.hidden && navigator.onLine && Date.now() - fresh > 60000 && !PREVIEW) { fresh = Date.now(); void useStore.getState().loadPublic().catch(() => {}) } }; setInterval(again, 120000); document.addEventListener('visibilitychange', again); addEventListener('online', again)
 let seen = Date.now(); document.addEventListener('visibilitychange', () => { const s = useStore.getState(); if (!document.hidden && Date.now() - seen > 60000 && s.access !== 'loading') { seen = Date.now(); void s.enter() } })
 
 export function usePeople() { const people = useStore((s) => s.people), wed = useStore((s) => s.marriages); return useMemo(() => indexPeople(withNames(people.filter((p) => !p.removed), wed)), [people, wed]) }
@@ -246,8 +250,11 @@ export function useNumbers(d: Design) {
   const shown = {} as Record<NumKey, number>; for (const k of Object.keys(counted) as NumKey[]) shown[k] = d.numbers[k]?.mode === 'own' ? d.numbers[k].own : counted[k]
   return { shown, counted, ready: !!pub }
 }
-export function useT() {
-  const lang = useStore((s) => s.lang), texts = useDesign().texts, i = lang === 'ha' ? 1 : 0, live = swapper(useStore((s) => s.pub))
+/** The language the story itself is in: that of the voice, if one was chosen, otherwise that of the site. */
+export const tongue = (s: { lang: Lang; tell?: Lang }): Lang => s.tell ?? s.lang
+export const useTell = () => useStore(tongue)
+export function useT(other?: Lang) {
+  const own = useStore((s) => s.lang), lang = other ?? own, texts = useDesign().texts, i = lang === 'ha' ? 1 : 0, live = swapper(useStore((s) => s.pub))
   const t = (en: string, ha: string) => { const x = texts[en]?.[i] || (i ? ha : en); return live ? live(x) : x }
   return { lang, t, pick: (p: [string, string]) => t(p[0], p[1]) }
 }
@@ -262,6 +269,10 @@ export function useCan() {
   const house = useStore((s) => s.house), me = useStore((s) => (s.meOk ? s.me : undefined))
   /** The same rule the database keeps: super admin, that house's lead, the person, or their parent. */
   const edit = (p: Person) => !acting && !!role && (role === 'admin' || (role === 'lead' && p.house === house) || (!!me && p.gen > 0 && (p.id === me || (p.parent === me && !grown(p)))))
+  /* Full records belong to a house: the super admin reads all of them, everyone else those of their own. The database gives out no more than this. */
+  const at = acting ? acting.id : me, own = useStore((s) => (at ? s.people.find((p) => p.id === at)?.house : undefined)), all = role === 'admin' && !acting
+  const sees = (p: Person) => all || p.gen === 0 || (!!p.house && (p.house === own || (role === 'lead' && !acting && p.house === house)))
+  const adds = (p: Person) => !acting && p.gen > 0 && p.gen < 6 && (role === 'admin' || (role === 'lead' && p.house === house))
   const mine = useStore((s) => s.may); const may = (w: May) => !acting && !!role && (role === 'admin' || mine.includes(w))
-  return { role, acting, edit, may, me, write: !!role && !acting, approve: !acting && (role === 'lead' || role === 'admin'), admin: !acting && role === 'admin' }
+  return { role, acting, edit, sees, adds, all, own, may, me, write: !!role && !acting, approve: !acting && (role === 'lead' || role === 'admin'), admin: !acting && role === 'admin' }
 }

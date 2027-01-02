@@ -72,3 +72,14 @@ The walk through the door is `public/gate/walk1/d` (wide) and `p` (phone). The a
 The Hausa voices (Murya, ADAB-TECH) are CC BY-NC-SA 4.0: non-commercial use only, with credit. George and Emma are Kokoro (Apache 2.0); the other English voices are Piper, from public domain LibriVox recordings, and Rowan from OpenSLR 83 (CC BY-SA 4.0). The textures, sky and plants in the walk through the door are from Poly Haven (CC0). Katsina photographs are CC BY-SA 4.0. The drawing of Sokoto is in the public domain. Both are credited on `/credits`.
 
 The book typefaces in `public/fonts/book` come from Google Fonts under the SIL Open Font License. Word files are made with `docx` (MIT) and MP3 files with `lamejs` (LGPL-3.0).
+
+## The people, animals and dam
+
+They are modelled in Blender by script. Cloth is simulated, so gowns and veils hang in real folds.
+
+```
+Blender -b -P tools/blender/people.py -- OUTDIR man,horse,bank     # one file per model
+python3 tools/blender/join.py OUTDIR public/models                  # people.mdl, people-lite.mdl, dam.mdl
+```
+
+`src/three/figures.ts` only loads and moves them. `src/three/real.ts` holds the materials, water, dust and spray, and `src/three/lens.ts` the camera and colour grading.

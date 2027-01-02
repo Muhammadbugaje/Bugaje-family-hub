@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronsDown, Pause } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useT } from '../lib/store'
+import { useDesign, useT } from '../lib/store'
 import { useStill } from './kit'
 /* A page that is meant to be scrolled says so. It leans down a little by itself, once, and a small glass button offers to do the scrolling.
    The page then moves at an even pace, slower through the scenes and a little slower still where there is something to read. Any touch, wheel or key takes it back at once. */
@@ -15,12 +15,12 @@ export function RideButton({ on, full, done = 0, onClick }: { on: boolean; /** W
     {(full || on) && <motion.span layout className="ride-t">{on ? t('Stop', 'Tsaya') : t('Auto-scroll', 'Gungura da kansa')}</motion.span>}</motion.button>
 }
 export function Ride() {
-  const still = useStill(); const [on, setOn] = useState(false), [show, setShow] = useState(false), [top, setTop] = useState(true), [done, setDone] = useState(0); const run = useRef(0), hands = useRef(0)
+  const still = useStill(), pace = useRef(1); pace.current = useDesign().ride ?? 1; const [on, setOn] = useState(false), [show, setShow] = useState(false), [top, setTop] = useState(true), [done, setDone] = useState(0); const run = useRef(0), hands = useRef(0)
   const stop = useCallback(() => { cancelAnimationFrame(run.current); run.current = 0; setOn(false) }, [])
   const room = () => document.documentElement.scrollHeight - innerHeight
   const start = () => {
     if (run.current) return stop(); setOn(true); let y = scrollY, v = 0, last = performance.now(), tick = 0
-    const go = (n: number) => { const dt = Math.min(0.05, (n - last) / 1000); last = n; const mid = innerHeight / 2, scene = document.elementsFromPoint(innerWidth / 2, mid).some((e) => e.closest('.pinned')); const left = room() - y; const want = innerHeight * (scene ? 0.3 : 0.15) * Math.min(1, left / (innerHeight * 0.3) + 0.06); v += (want - v) * (1 - Math.exp(-dt * 1.4)); y += v * dt; if (Math.abs(scrollY - y) > innerHeight * 0.5) y = scrollY; scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }); if (n - tick > 120) { tick = n; setDone(y / room()) } if (left < 2) return stop(); run.current = requestAnimationFrame(go) }
+    const go = (n: number) => { const dt = Math.min(0.05, (n - last) / 1000); last = n; const mid = innerHeight / 2, scene = document.elementsFromPoint(innerWidth / 2, mid).some((e) => e.closest('.pinned')); const left = room() - y; const want = innerHeight * (scene ? 0.3 : 0.15) * pace.current * Math.min(1, left / (innerHeight * 0.3) + 0.06); v += (want - v) * (1 - Math.exp(-dt * 1.4)); y += v * dt; if (Math.abs(scrollY - y) > innerHeight * 0.5) y = scrollY; scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }); if (n - tick > 120) { tick = n; setDone(y / room()) } if (left < 2) return stop(); run.current = requestAnimationFrame(go) }
     run.current = requestAnimationFrame(go)
   }
   useEffect(() => {

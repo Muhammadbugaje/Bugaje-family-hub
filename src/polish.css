@@ -97,3 +97,28 @@ input.sl{appearance:none;-webkit-appearance:none;height:34px;background:none;cur
 .h-court .hush::before,.gate .hush::before{content:"";position:absolute;inset:0;background:radial-gradient(62% 46% at 50% 50%,rgba(16,10,36,.62),rgba(16,10,36,.34) 55%,transparent)}.h-court .hush p,.gate .hush p{position:relative;text-wrap:balance}
 .h-court .pin::after,.gate .pin::after{content:"";position:absolute;inset:0 0 auto;height:170px;z-index:1;pointer-events:none;background:linear-gradient(rgba(22,14,46,.6),rgba(22,14,46,.28) 52%,transparent)}
 @media(max-width:700px){.h-court .rooms{bottom:88px}}
+
+.him{display:inline-grid;justify-items:center;gap:14px;margin:0}.him-a{position:relative;display:block;overflow:hidden;border-radius:999px 999px 26px 26px;background:radial-gradient(70% 60% at 50% 36%,#f2c77e,#a8632c 62%,#4b2619);box-shadow:inset 0 0 0 1.5px rgba(255,236,200,.75),0 0 0 7px rgba(255,255,255,.13),0 0 0 8px rgba(255,255,255,.3),0 30px 70px -24px rgba(10,4,20,.85)}
+.him img{position:absolute;left:50%;bottom:0;height:94%;width:auto;max-width:none;translate:-50% 0}.him.own img{inset:0;width:100%;height:100%;translate:none;object-fit:cover;object-position:50% 18%}.him.big .him-a{height:min(38vh,360px);aspect-ratio:.8}.him.mid .him-a{height:clamp(120px,18vh,176px);aspect-ratio:.8;border-radius:999px 999px 18px 18px}.him.small .him-a{height:92px;aspect-ratio:.8;border-radius:999px 999px 14px 14px;box-shadow:inset 0 0 0 1px rgba(255,236,200,.75),0 0 0 4px rgba(255,255,255,.16)}
+.him figcaption{display:grid;gap:3px;text-align:center;font:560 17px/1.25 var(--ui);letter-spacing:-.01em}.him figcaption .num{opacity:.86;font-weight:450;font-size:15px}
+.h-court .hush.with{align-content:center;gap:26px}.h-court .hush.with .him{position:relative}.h-court .hush.with p{font-size:clamp(25px,3.3vw,46px)}.h-court .head2{display:flex!important;align-items:center;gap:20px;min-height:0!important}.h-court .head2 .him{flex:none}
+.h-tree .tx .him{margin-bottom:22px;justify-items:start}.h-tree .tx .him figcaption{text-align:left}.gate .man.arch{height:auto;width:auto;bottom:24vh}.own-c{position:absolute;inset:auto 0 16vh;display:grid;place-items:center}.own-c .him.big .him-a{height:min(56vh,560px)}.bk3 .him.small{margin-bottom:14px}
+.yr-him{position:absolute;z-index:4;top:clamp(96px,13vh,130px);right:max(20px,calc((100vw - 1240px)/2));text-shadow:0 1px 12px rgba(0,0,0,.6)}@media(max-width:700px){.yr-him figcaption{display:none}.yr-him .him-a{height:104px!important}.h-court .hush.with{gap:18px}.h-court .head2 .him .him-a{height:76px}}
+.hisset{display:flex;gap:20px;align-items:center;padding:16px;border-radius:24px;background:var(--fill)}.hisset .him{flex:none}
+.starred{color:#c98a1b!important}
+.route .wayx{fill:none;stroke:var(--hair);stroke-width:2;stroke-dasharray:3 9;stroke-linecap:round}.route .rider .disc{fill:currentColor;stroke:#fff;stroke-width:2.5}.route .rider path{fill:#fff}.route .rider .pulse{fill:currentColor;opacity:.22;transform-origin:0 0;animation:rpulse 1.9s ease-out infinite}@keyframes rpulse{from{transform:scale(.55);opacity:.5}to{transform:scale(1.35);opacity:0}}
+.route .scroller{scrollbar-width:none;overscroll-behavior-x:contain}.route .scroller::-webkit-scrollbar{display:none}.routebar{margin-top:14px;gap:10px}.route .fitb{display:none}@media(max-width:860px){.route .fitb{display:inline-flex}.route:not(.all) .scroller svg{min-width:860px}.route.all .scroller svg{min-width:0}.route.all text{font-size:30px}.route.all .sc{display:none}.route.all .dt{r:9px}.route.all .rider{scale:1}}
+@media(prefers-reduced-motion:reduce){.route .rider .pulse{animation:none}}
+.kept{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;padding:14px 16px;border-radius:18px;background:var(--fill);color:var(--ink2);font-size:15.5px;line-height:1.45}.kept svg{flex:none;margin-top:1px;color:var(--accent)}.kept a{color:var(--accent);font-weight:600;white-space:nowrap}
+/* Phones zoom in on any field written smaller than 16px. None is. Pinching to zoom still works for those who need it. */
+@media(pointer:coarse){input,select,textarea{font-size:max(16px,1em)}a,button,input,select,textarea,label{touch-action:manipulation}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* Help for the keyboard, the wire and the thumb. */
+.skip{position:fixed;left:14px;top:calc(10px + env(safe-area-inset-top));z-index:400;min-height:48px;padding:0 22px;border-radius:24px;background:#12183d;color:#fff;font-weight:600;transform:translateY(-90px);transition:transform .18s}.skip:focus-visible{transform:none}main:focus{outline:none}
+.wire{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:300;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:22px;width:max-content;max-width:calc(100vw - 28px);font-size:15px;line-height:1.35}
+@media(pointer:coarse){.langs button{min-width:44px;min-height:44px}.seg button,.chips button,.chips a,.site .links a{min-height:44px}}
+/* On a narrow screen the button that rides along sits beside the player, never on top of it. */
+@media(max-width:760px){.film .filmbar{left:74px;right:12px;width:auto;max-width:none;translate:0px 0px;justify-content:space-between;padding-inline:4px}.film .ridebox{left:12px;right:auto;padding-left:0;justify-content:flex-start}.film .ride:not(.full):not(.on){padding:5px}}
+@media(max-width:700px){.gate .tx .t1{margin-bottom:74px}}
+@media(pointer:coarse){.b.small,.townmap button,.spots button{min-height:44px}}

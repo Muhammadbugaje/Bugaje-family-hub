@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { deep, swapper } from './live'
 import story from '../content/story.json'
 import parts from '../content/parts.json'
-import { nowDesign, useDesign, useStore, type Chapter, type Lang, type Part, type Reading, type Sound } from './store'
+import { nowDesign, tongue, useDesign, useStore, type Chapter, type Lang, type Part, type Reading, type Sound } from './store'
 import { getBlob } from './media'
 import { air } from './around'
 
@@ -28,7 +28,13 @@ export const VOICES: { id: string; lang: Lang; name: string; en: string; ha: str
   { id: 'rowan', lang: 'en', name: 'Rowan', en: 'A man from the north of England', ha: 'Namiji daga arewacin Ingila' },
   { id: 'alan', lang: 'en', name: 'Alan', en: 'A deep British man’s voice', ha: 'Namiji ɗan Birtaniya mai zurfin murya' },
   { id: 'john', lang: 'en', name: 'John', en: 'An American man, plain and steady', ha: 'Namiji Ba’amurke, a natse' },
+  { id: 'kristin', lang: 'en', name: 'Kristin', en: 'An American woman', ha: 'Mace Ba’amurkiya' }
 ]
+/** The computer voices the admin has left in use. A language is never left without one. */
+export const voicesOf = (l: Lang, off: string[] = []) => { const all = VOICES.filter((v) => v.lang === l), on = all.filter((v) => !off.includes(v.id)); return on.length ? on : all.slice(0, 1) }
+/** The voice this person hears in a language: their own choice, then the one the family starts with. */
+export function voiceIn(l: Lang): string { const s = useStore.getState(), d = nowDesign(), ok = (id?: string) => !!id && (id.startsWith('by:') ? heard(s.readings, s.sounds).some((x) => x.lang === l && `by:${x.speaker}` === id) : voicesOf(l, d.hushed).some((v) => v.id === id)); return ok(s.voice[l]) ? s.voice[l] : ok(d.lead?.[l]) ? d.lead![l]! : voicesOf(l, d.hushed)[0].id }
+export const useVoiceIn = (l: Lang) => { useStore((s) => s.voice); useDesign(); useReadings(); return voiceIn(l) }
 /** Real people who have read the story, each as a voice to choose. The computer voice fills in chapters they have not read. */
 /** Every reading the one who is looking may hear: the open ones, and for the family also those kept from visitors, whose address is a path that has to be asked for. */
 const heard = (open: Reading[], all: Sound[]): Reading[] => [...open, ...all.filter((x) => x.kind === 'story' && x.live && !x.pub && x.chapter).map((x) => ({ chapter: x.chapter!, lang: x.lang, speaker: x.speaker, url: x.path, secs: x.secs, marks: x.marks }))]
@@ -53,7 +59,7 @@ const el = () => {
   audio.addEventListener('timeupdate', () => {
     const z = useSleep.getState(); if (z.at) { const left = (z.at - Date.now()) / 1000; if (left < 8) audio!.volume = Math.max(0, left / 8); if (left <= 0) { audio!.pause(); audio!.volume = 1; z.set(0) } }
     /* The next chapter is fetched while this one is ending, so the story never stops to wait. */
-    if (audio!.duration - audio!.currentTime < 45) { const q = usePlayer.getState(), n = nowStory()[q.ch + 1], s = useStore.getState(), v = VOICES.some((x) => x.id === s.voice[s.lang] && x.lang === s.lang) ? s.voice[s.lang] : ''; const u = n && v ? `/narration/${v}/${n.id}.mp3` : ''; if (u && u !== ahead) { ahead = u; void fetch(u, { priority: 'low' } as RequestInit).catch(() => {}) } }
+    if (audio!.duration - audio!.currentTime < 45) { const q = usePlayer.getState(), n = nowStory()[q.ch + 1], v0 = voiceIn(tongue(useStore.getState())), v = v0.startsWith('by:') ? '' : v0; const u = n && v ? `/narration/${v}/${n.id}.mp3` : ''; if (u && u !== ahead) { ahead = u; void fetch(u, { priority: 'low' } as RequestInit).catch(() => {}) } }
     const t = audio!.currentTime; let at: [number, number] = [-2, 0]
     if (cur) for (const [i, j, s] of cur.m) { if (s <= t + 0.05) at = [i, j]; else break }
     const p = usePlayer.getState(); if (at[0] !== p.at[0] && at[0] >= 0) useStore.setState({ heard: { ch: p.ch, para: at[0] } }); usePlayer.setState({ time: t, dur: audio!.duration || 0, at: at[0] === p.at[0] && at[1] === p.at[1] ? p.at : at })
@@ -65,7 +71,7 @@ const el = () => {
 export const usePlayer = create<P>((set, get) => ({
   ch: 0, playing: false, time: 0, dur: 0, at: [-2, 0], own: false, shown: false, error: false, stale: false,
   play: async (ch = get().ch, para, sent = 0) => {
-    const a = el(), my = ++run, s = useStore.getState(), lang = s.lang, c = nowStory()[ch], pick = s.voice[lang]; if (!c) return; const id = c.id, person = reading(pick, lang, id), voice = VOICES.some((v) => v.id === pick && v.lang === lang) ? pick : VOICES.find((v) => v.lang === lang)!.id
+    const a = el(), my = ++run, s = useStore.getState(), lang = tongue(s), c = nowStory()[ch], pick = voiceIn(lang); if (!c) return; const id = c.id, person = reading(pick, lang, id), voice = pick.startsWith('by:') ? voicesOf(lang, nowDesign().hushed)[0].id : pick
     set({ ch, shown: true, error: false, stale: false, at: [-2, 0], time: 0 })
     const own = s.useOwn ? await getBlob(`voice:${lang}:${id}`) : undefined
     if (!own && !person && !voiced(c, lang)) { if (my === run) { a.pause(); set({ stale: true, playing: false }) } return }
@@ -87,8 +93,10 @@ export const usePlayer = create<P>((set, get) => ({
 /* Changing the language or voice carries on from the same paragraph. */
 useStore.subscribe((s, o) => {
   if (audio) audio.playbackRate = s.rate
-  if (s.lang !== o.lang || s.voice[s.lang] !== o.voice[o.lang] || s.useOwn !== o.useOwn) {
-    const p = usePlayer.getState(); if (p.shown && p.playing) void p.play(p.ch, Math.max(0, p.at[0])); else if (p.shown) p.stop()
+  /* Choosing the language of the site takes the story with it. */
+  if (s.lang !== o.lang && s.tell && s.tell === o.tell) { useStore.setState({ tell: undefined }); return }
+  if (tongue(s) !== tongue(o) || s.voice[tongue(s)] !== o.voice[tongue(o)] || s.useOwn !== o.useOwn) {
+    const p = usePlayer.getState(); if (p.shown && p.playing) void p.play(p.ch, Math.max(0, p.at[0])); else if (p.shown && s.useOwn !== o.useOwn) p.stop(); else if (p.shown) void p.play(p.ch, Math.max(0, p.at[0]))
   }
 })
 export const sentences = (t: string) => t.split(/(?<=[.!?:])\s+/).filter(Boolean)

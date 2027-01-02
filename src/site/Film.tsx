@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { AudioLines, BookOpen, Headphones, List, LocateFixed, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useList, usePic, useStore, useT } from '../lib/store'
+import { useDesign, useList, usePic, useStore, useT, useTell } from '../lib/store'
 import { sentences, usePlayer, useStory } from '../lib/player'
 import { useBack } from '../lib/resume'
 import { openFilm, type Film3 } from '../three/film'
@@ -16,7 +16,7 @@ import { allStops, legs, placeOf, sceneAt, spotAt, type Spot } from './road'
 type Hold = { k: 'hand' } | { k: 'film' } | { k: 'voice' } | { k: 'glide'; from: number; to: number; t: number; d: number; then?: 'voice' | 'film' }
 const size = () => ({ W: innerWidth, H: innerHeight }), SHORT = 'bugaje.film.short'
 export default function Film() {
-  const { t, lang } = useT(); const pic = usePic(); const list = useList('film'); const story = useStory(); const stops = useMemo(() => allStops(list, story), [list, story]); const still = useStill(); const [sp, setSp] = useSearchParams(); const nav = useNavigate(); const close = useBack(() => nav('/story')); const inside = useStore((s) => s.access === 'in')
+  const { t, lang: site } = useT(), lang = useTell(), { t: st } = useT(lang); const pace = useDesign().ride ?? 1, pace0 = useRef(pace); pace0.current = pace; const pic = usePic(); const list = useList('film'); const story = useStory(); const stops = useMemo(() => allStops(list, story), [list, story]); const still = useStill(); const [sp, setSp] = useSearchParams(); const nav = useNavigate(); const close = useBack(() => nav('/story')); const inside = useStore((s) => s.access === 'in')
   const box = useRef<HTMLDivElement>(null), film = useRef<Film3>(), bar = useRef<HTMLElement>(null), win = useRef<HTMLDivElement>(null), col = useRef<HTMLDivElement>(null)
   const [now, setNow] = useState(0), [part, setPart] = useState<Spot['part']>('intro'), [away, setAway] = useState(false), [ready, setReady] = useState(false), [bad, setBad] = useState(false), [all, setAll] = useState(false), [big, setBig] = useState(false), [voice, setVoice] = useState(false)
   const [whole, setWhole] = useState(() => localStorage.getItem(SHORT) !== '1'), [opened, setOpened] = useState<ReadonlySet<string>>(new Set()); const [scr, setScr] = useState(size)
@@ -32,9 +32,9 @@ export default function Film() {
   /* Start where the address says, or where the voice already is. */
   useLayoutEffect(() => { const p = usePlayer.getState(); let i = Math.max(0, stops.findIndex((s) => s.id === sp.get('at'))); if (p.playing) { const j = L.findIndex((l) => l.ch === p.ch); if (j >= 0) { i = j; take({ k: 'voice' }) } } const u = i ? L[i].at + L[i].intro * 0.5 : 0; pos.current = u; eye.current = sceneAt(L, spotAt(L, u)); jump(u); document.title = `${t('The story', 'Tarihi')} | Bugaje` }, [])
   const looked = useLooked(); useEffect(() => {
-    let f: Film3; try { f = openFilm(box.current!, stops, { still, lang, label: t('The story of the family as a journey in three dimensions', 'Tarihin iyali a matsayin tafiya a siffar 3D'), ready: () => setReady(true) }) } catch (e) { console.warn(e); setBad(true); setReady(true); return }
+    let f: Film3; try { f = openFilm(box.current!, stops, { still, lang: site, label: t('The story of the family as a journey in three dimensions', 'Tarihin iyali a matsayin tafiya a siffar 3D'), ready: () => setReady(true) }) } catch (e) { console.warn(e); setBad(true); setReady(true); return }
     film.current = f; f.loaded.catch(() => { setBad(true); setReady(true) }); f.to(eye.current); return () => { f.close(); film.current = undefined; setReady(false) }
-  }, [stops, lang, still, looked])
+  }, [stops, site, still, looked])
 
   /** Where on the road the voice is at this moment. */
   const heard = (): number | null => {
@@ -50,7 +50,7 @@ export default function Film() {
     let raf = 0, last = performance.now(), first = true, tau = -1, li = -1, lp = '', la = false
     const go = (n: number) => { raf = requestAnimationFrame(go); const dt = Math.min(0.05, (n - last) / 1000); last = n; const { legs: L, end } = R.current, h = H0.current, max = end, cur = spotAt(L, pos.current); let u = pos.current, drive = true
       if (h.k === 'glide') { h.t += dt; const k = Math.min(1, h.t / h.d), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; u = h.from + (h.to - h.from) * e; if (k === 1) take(h.then ? { k: h.then } : { k: 'hand' }) }
-      else if (h.k === 'film') { const l = L[cur.i], secs = cur.part === 'read' ? story[l.ch].p.slice(l.from, l.to).reduce((a, p) => a + p[lang].length, 0) / 15 : cur.part === 'intro' ? (l.read ? 7 : 8.5) : 3.2, len = cur.part === 'read' ? l.read : cur.part === 'intro' ? l.intro : l.go; u += (dt * len) / secs; if (u >= max - 0.002) take({ k: 'hand' }) }
+      else if (h.k === 'film') { const l = L[cur.i], secs = cur.part === 'read' ? story[l.ch].p.slice(l.from, l.to).reduce((a, p) => a + p[lang].length, 0) / 15 : cur.part === 'intro' ? (l.read ? 7 : 8.5) : 3.2, len = cur.part === 'read' ? l.read : cur.part === 'intro' ? l.intro : l.go; u += (dt * len * pace0.current) / secs; if (u >= max - 0.002) take({ k: 'hand' }) }
       else if (h.k === 'voice') { const to = heard0.current(); if (to !== null) { const d = to - u, near = spotAt(L, to).i === cur.i && cur.part !== 'go'; if (Math.abs(d) > 5) u = to; else u += Math.sign(d) * Math.min(Math.abs(d) * (1 - Math.exp(-dt * 1.5)), dt * (near ? 0.34 : 0.75)) } }
       else { const g = Math.min(max, scrollY / HH.current), d = g - u; u += still ? d : d * (1 - Math.exp(-dt * 5.2)); drive = false }
       u = Math.max(0, Math.min(max, u)); pos.current = u; if (drive) { const y = Math.round(u * HH.current); if (Math.abs(scrollY - y) >= 1) jump(u) }
@@ -88,7 +88,7 @@ export default function Film() {
     <AnimatePresence>{!ready && <motion.div className="load" exit={{ opacity: 0 }} transition={{ duration: 0.8 }}><div className="spin" /></motion.div>}</AnimatePresence>
     <AnimatePresence mode="wait">{s && !away && ready && (reading && c ? <motion.section key={s.id + 'r'} className="tell" ref={win} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} aria-label={c[lang]}><div ref={col} className={mine && playing ? 'live' : ''}>{leg.from === 0 && <h2>{c[lang]}</h2>}{c.p.slice(leg.from, leg.to).map((p, i) => <p key={i} className={mine && said[0] === leg.from + i ? 'on' : ''}>{sentences(p[lang]).map((x, j) => <span key={j} data-k={`${leg.from + i}-${j}`} className={mine && said[0] === leg.from + i && said[1] === j ? 'on' : ''}>{x} </span>)}</p>)}</div></motion.section>
       : <motion.section key={s.id} className={`say ${now === 0 ? 'first' : ''}`} initial={{ opacity: 0, y: still ? 0 : 34 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: still ? 0 : -26 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} aria-live="polite">
-      {s.year && <b className="num yr">{s.year}</b>}{now === 0 ? <h1>{s[lang]}</h1> : <h2>{s[lang]}</h2>}<p>{t(s.more_en, s.more_ha)}</p>
+      {s.year && <b className="num yr">{s.year}</b>}{now === 0 ? <h1>{s[lang]}</h1> : <h2>{s[lang]}</h2>}<p>{st(s.more_en, s.more_ha)}</p>
       {s.pic && <button className="old" onClick={() => setBig(true)}><img src={pic(s.pic)} alt="" /><span>{t('Look closer', 'Duba kusa')}</span></button>}
       <div className="row wrap acts">{leg.ch >= 0 && <><Btn kind="white" onClick={() => (mine ? usePlayer.getState().toggle() : listen(leg.back ?? now))}>{mine && playing ? <Pause /> : <Headphones />}{mine && playing ? t('Pause', 'Dakata') : t('Listen', 'Saurara')}</Btn><Btn className="clearb" onClick={() => read(now)}><BookOpen />{t('Read the full chapter', 'Karanta babin duka')}</Btn></>}
         {now === 0 && <><Btn kind="white" size="big" onClick={() => listen(first, 0)}><Headphones />{t('Tell me the story', 'Ba ni labarin')}</Btn><Btn className="clearb" size="big" onClick={() => take({ k: 'film' })}><Play fill="currentColor" />{t('Play it in silence', 'Kunna shiru')}</Btn></>}{last && <><Link className="b white big" to={inside ? '/home/tree' : '/houses'}>{t('See the family', 'Ga iyali')}</Link><Link className="b clearb big" to="/share">{t('Add what you know', 'Ƙara abin da ka sani')}</Link><Btn className="clearb" size="big" onClick={() => go(0)}>{t('From the beginning', 'Daga farko')}</Btn></>}</div>{now === 0 && <div className="len">{Length}</div>}</motion.section>)}</AnimatePresence>

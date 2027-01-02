@@ -2,12 +2,13 @@ import { ArrowLeft, Clapperboard, Headphones, Pause, Play } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { Link, useParams } from 'react-router-dom'
-import { useStore, useT, type Chapter } from '../lib/store'
+import { useStore, useT, useTell, type Chapter } from '../lib/store'
 import { FILM } from '../content/film'
 import { SOURCES } from '../content/lists'
 import { sentences, useParts, usePlayer, useStory } from '../lib/player'
 import { useResume } from '../lib/resume'
 import { Btn, Mark } from '../ui/kit'
+import { TellSwitch } from '../ui/Voices'
 import { Before } from '../app/Kinship'
 import { Drift, Head, useGlide } from '../ui/scroll'
 import { Book, ChapterCard, CREDITS, face, Foot, Giving, Houses, Magajis, Nav, Photos, Timeline, Town, useCover } from './Site'
@@ -16,7 +17,7 @@ import { RouteMap } from './Route'
 const Places = lazy(() => import('./MapPage'))
 export const MapPage = () => { const { t } = useT(); return <Page title={t('Places', 'Wurare')}><Suspense fallback={null}><Places /></Suspense></Page> }
 
-export function Page({ title, children }: { title: string; children: ReactNode }) { useEffect(() => { document.title = `${title} | Bugaje` }, [title]); useResume(); return <div className="site"><Nav /><main className="pub-page">{children}</main><Foot /></div> }
+export function Page({ title, own, children }: { title: string; /** The page writes its own first heading. */ own?: boolean; children: ReactNode }) { useEffect(() => { document.title = `${title} | Bugaje` }, [title]); useResume(); return <div className="site"><Nav /><main className="pub-page">{!own && <h1 className="sr">{title}</h1>}{children}</main><Foot /></div> }
 export function StoryIndex() {
   const { t, lang } = useT(); const play = usePlayer((s) => s.play); const story = useStory(), parts = useParts(); const his = useHis(); const min = Math.round(story.reduce((n, c) => n + c.p.reduce((m, x) => m + x[lang].split(/\s+/).length, 0), 0) / 135); const loose = story.filter((c) => !parts.some((p) => p.id === c.part))
   const Part = ({ id, name, list }: { id: string; name: string; list: Chapter[] }) => (list.length ? <section className="part" id={id}><h3>{name}</h3><div className="cards">{list.map((c) => <ChapterCard key={c.id} c={c} i={story.indexOf(c)} />)}</div></section> : null)
@@ -26,10 +27,10 @@ export function StoryIndex() {
 /** Says plainly what came from the family's book and what came from elsewhere. */
 export function From({ c }: { c: Chapter }) { const { t } = useT(); return <div className="sm from">{c.page && <p>{t(`From the family’s book, pages ${c.page}.`, `Daga littafin iyali, shafi ${c.page}.`)}</p>}{c.src.length > 0 && <p>{c.page ? t('With history from: ', 'Tare da tarihi daga: ') : t('This chapter is not from the family’s book. It draws on: ', 'Wannan babin ba daga littafin iyali yake ba. An ɗauko shi daga: ')}{c.src.map((k, i) => { const s = SOURCES[k]; return <span key={k}>{i > 0 && ', '}<a href={s?.[1] ?? k} target="_blank" rel="noreferrer">{s?.[0] ?? k}</a></span> })}</p>}</div> }
 export function StoryChapter() {
-  const { t, lang } = useT(); const { id } = useParams(); const p = usePlayer(); const story = useStory(), parts = useParts(), cover = useCover(); const art = useRef<HTMLElement>(null); const g = useGlide(art); const i = story.findIndex((c) => c.id === id); if (i < 0) return <Missing />
+  const { t } = useT(), lang = useTell(); const { id } = useParams(); const p = usePlayer(); const story = useStory(), parts = useParts(), cover = useCover(); const art = useRef<HTMLElement>(null); const g = useGlide(art); const i = story.findIndex((c) => c.id === id); if (i < 0) return <Missing />
   const c = story[i]; const mine = p.shown && p.ch === i, live = mine && !p.own && p.at[0] > -2; const [a, b] = [story[i - 1], story[i + 1]]; const part = parts.find((x) => x.id === c.part); const rel = c.id === 'hijra' || c.id === 'flags' || c.id === 'kusa'
   return <Page title={c[lang]}><motion.i className="progress" style={{ scaleX: g }} aria-hidden /><article ref={art} className="chapterpage"><header><Drift src={cover(c.photo)} amount={8} style={{ objectPosition: face(c.photo) }} /><div><Link className="b clear glass" to={`/story${part ? '#' + part.id : ''}`}><ArrowLeft />{part ? t(part.en, part.ha) : t('All chapters', 'Duk babuka')}</Link><h1>{c[lang]}</h1><div className="row wrap"><Btn kind="white" onClick={() => (mine ? p.toggle() : void p.play(i))}>{mine && p.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}{mine && p.playing ? t('Pause', 'Dakata') : t('Listen', 'Saurara')}</Btn><span className="num">{t(`Chapter ${i + 1} of ${story.length}`, `Babi na ${i + 1} cikin ${story.length}`)}</span></div></div></header>
-    <div className="col"><div className={`read ${live ? 'live' : ''}`}>{c.p.map((x, n) => <p key={n}>{sentences(x[lang]).map((y, m) => <span key={m}><span className={`s ${live && p.at[0] === n && p.at[1] === m ? 'on' : ''}`} onClick={() => void p.play(i, n, m)}>{y}</span> </span>)}</p>)}</div><From c={c} /></div>{rel && <div className="wide"><RouteMap /></div>}
+    <div className="col"><div style={{ marginBottom: 26 }}><TellSwitch /></div><div lang={lang} className={`read ${live ? 'live' : ''}`}>{c.p.map((x, n) => <p key={n}>{sentences(x[lang]).map((y, m) => <span key={m}><span className={`s ${live && p.at[0] === n && p.at[1] === m ? 'on' : ''}`} onClick={() => void p.play(i, n, m)}>{y}</span> </span>)}</p>)}</div><From c={c} /></div>{rel && <div className="wide"><RouteMap /></div>}
     <div className="nextprev">{a ? <Link to={`/story/${a.id}`}><small>{t('Before', 'Na baya')}</small><b>{a[lang]}</b></Link> : <span />}{b && <Link className="nx" to={`/story/${b.id}`}><img src={cover(b.photo)} alt="" loading="lazy" style={{ objectPosition: face(b.photo) }} /><span><small>{t('Next', 'Na gaba')}</small><b>{b[lang]}</b></span></Link>}</div></article></Page>
 }
 export const HistoryPage = () => { const { t } = useT(); return <Page title={t('History', 'Sarauta')}><Magajis /><section className="sec" style={{ paddingTop: 0 }}><Head>{t('Before the Magaji', 'Kafin Magaji')}</Head><p className="sub">{t('From Malam Muhammadu Ara, born in 1764, to the brothers and cousins of his generation.', 'Daga Malam Muhammadu Ara, haihuwar 1764, zuwa ’yan uwansa na zamaninsa.')}</p><Before pick /></section><Timeline /></Page> }
@@ -42,7 +43,8 @@ export function PrivacyPage() {
   const { t } = useT(); const names = useStore((s) => s.design.publicNames)
   const P: [string, string, string, string][] = [
     ['What anyone can see', 'Abin da kowa ke gani', names ? 'The story, the history, the photographs from the book, the names of the Magaji’s own children, and how many people each house has.' : 'The story, the history, the photographs from the book, and how many people each house has. Living children of the Magaji are not named.', names ? 'Tarihi, sarauta, hotunan littafi, sunayen ’ya’yan Magaji, da yawan mutanen kowane gida.' : 'Tarihi, sarauta, hotunan littafi, da yawan mutanen kowane gida. Ba a faɗi sunayen ’ya’yan Magaji da ke raye ba.'],
-    ['What only the family can see', 'Abin da iyali kawai ke gani', 'The names of grandchildren and great-grandchildren, the tree, birth years of living people, and anything the family adds.', 'Sunayen jikoki da ’ya’yansu, bishiyar iyali, shekarun haihuwar rayayyu, da duk abin da iyali suka ƙara.'],
+    ['What only the family can see', 'Abin da iyali kawai ke gani', 'The tree, and the names of grandchildren and great-grandchildren.', 'Bishiyar iyali, da sunayen jikoki da ’ya’yansu.'],
+    ['What only your house can see', 'Abin da gidanka kawai ke gani', 'The records: dates, places, marriages, schooling, work and how to reach people. You see them for your own house. Only the head of a house, or the main admin, can add someone to it.', 'Bayanan: shekaru, wurare, aure, karatu, aiki da yadda ake samun mutane. Kana ganin na gidanka kawai. Shugaban gida ko babban mai kula ne kaɗai zai iya ƙara wani a gidan.'],
     ['Who lets people in', 'Wa ke ba da izinin shiga', 'An admin from the family looks at every request to join. Until then an account can see nothing more than a visitor.', 'Mai kula daga cikin iyali yana duba kowace buƙata. Kafin nan, asusun ba ya ganin fiye da abin da baƙo ke gani.'],
     ['Children', 'Yara', 'For the youngest generation only a name is kept: no photograph, date or place.', 'Ga ƙananan yara suna kawai ake adanawa: babu hoto, shekara ko wuri.'],
     ['Your account', 'Asusunka', 'We keep your name, email address and what you wrote when you asked to join. There are no adverts and no tracking. Google’s map is only loaded if you ask to open it.', 'Muna adana sunanka, imel ɗinka da abin da ka rubuta lokacin neman shiga. Babu talla, babu bin diddigi. Taswirar Google ba ta buɗewa sai ka nema.'],
