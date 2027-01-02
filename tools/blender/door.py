@@ -2,13 +2,14 @@
 Blender -b -P tools/blender/door.py -- WIDTH HEIGHT FRAMES OUT      FRAMES is 0-199 or 0,2,4
 TEX  folder with the Poly Haven textures, plants and sky.hdr (CC0)     FOLK  folder with the .pick files that people.py writes
 MASK=1 draws only where the water is, and writes the camera of every frame, for the live ripples on the site.
+DEPTH=1 draws how near everything is (.6 m over the distance), so the site can slide each part of a picture to its place in the next one.
 MIRROR=1 draws what the water sees: the same frames from a camera as far under the water as the real one is above it.
 pool.py then puts the three together."""
 import bpy,math,random,sys
 from mathutils import Vector
 random.seed(4)
 import os
-T=os.environ["TEX"].rstrip("/")+"/";FOLK=os.environ["FOLK"];MASK=bool(os.environ.get("MASK"));MIRROR=bool(os.environ.get('MIRROR'));WZ=-.2;import pickle
+T=os.environ["TEX"].rstrip("/")+"/";FOLK=os.environ["FOLK"];MASK=bool(os.environ.get("MASK"));MIRROR=bool(os.environ.get('MIRROR'));DEPTH=bool(os.environ.get('DEPTH'));WZ=-.2;import pickle
 A=sys.argv[sys.argv.index('--')+1:]
 W,H,frames,out=int(A[0]),int(A[1]),A[2],A[3]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -382,6 +383,15 @@ if MASK:
         pose(f);S.view_settings.exposure=0;bpy.context.view_layer.update();q=co.matrix_world;rows.append([round(v,4) for v in (*q.translation,*(q.to_3x3().col[0]),*(q.to_3x3().col[1]),cam.lens)])
         S.render.filepath=f'{out}/{f:03}.jpg';bpy.ops.render.render(write_still=True)
     json.dump(rows,open(f'{out}/cams.json','w'),separators=(',',':'));raise SystemExit
+if DEPTH:
+    hz.hide_render=True;S.world.use_nodes=False;ev.taa_render_samples=1;ev.use_bloom=ev.use_gtao=ev.use_volumetric_shadows=ev.use_soft_shadows=False;bpy.context.view_layer.use_pass_z=True
+    for o in bpy.data.objects:
+        if o.type=='LIGHT': o.hide_render=True
+    S.use_nodes=True;nt=S.node_tree;nt.nodes.clear();a=nt.nodes.new('CompositorNodeRLayers');b=nt.nodes.new('CompositorNodeMath');b.operation='DIVIDE';b.inputs[0].default_value=.6;c=nt.nodes.new('CompositorNodeComposite');nt.links.new(a.outputs['Depth'],b.inputs[1]);nt.links.new(b.outputs[0],c.inputs[0])
+    S.view_settings.view_transform='Raw';S.view_settings.look='None';S.render.image_settings.file_format='PNG';S.render.image_settings.color_mode='BW';S.render.image_settings.color_depth='16'
+    for f in fl:
+        t0=time.time();pose(f);S.view_settings.exposure=0;S.view_settings.gamma=1;S.render.filepath=f'{out}/{f:03}.png';bpy.ops.render.render(write_still=True);print('FRAME',f,round(time.time()-t0,1),flush=True)
+    raise SystemExit
 if MIRROR:
     ev.use_gtao=False;ev.volumetric_samples=32;ev.use_volumetric_shadows=False;bpy.context.view_layer.update();low=[]
     for o in bpy.data.objects:
